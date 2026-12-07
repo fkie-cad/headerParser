@@ -106,15 +106,26 @@ void parseDexHeader(PHeaderData hd, PGlobalParams gp, PDexParams dexp)
     {
         if ( file_header.string_ids_size > 0 )
         {
-            stringsNr = file_header.string_ids_size;
-            stringsCb = (size_t)file_header.string_ids_size * sizeof(char*);
-            strings = (char**) malloc(stringsCb);
-            if ( strings == NULL )
+            // every string id item is stored in the file,
+            // so the table cannot be larger than the file
+            if ( !checkFileSpace(file_header.string_ids_off, gp->file.start_offset,
+                                 (size_t)file_header.string_ids_size * DEX_SIZE_OF_STRING_ID_ITEM,
+                                 gp->file.size) )
             {
-                header_error("ERROR: strings table could not be allocated!\n");
-                return;
+                header_error("ERROR: string_ids table exceeds file size! Skipping string table.\n");
             }
-            memset(strings, 0, stringsCb);
+            else
+            {
+                stringsNr = file_header.string_ids_size;
+                stringsCb = (size_t)file_header.string_ids_size * sizeof(char*);
+                strings = (char**) malloc(stringsCb);
+                if ( strings == NULL )
+                {
+                    header_error("ERROR: strings table could not be allocated!\n");
+                    return;
+                }
+                memset(strings, 0, stringsCb);
+            }
         }
 
         // always read string ids

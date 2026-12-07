@@ -6,7 +6,9 @@
 - setting linux compile to standard c17
 - bool include fix
 - format string fixes
-
+- Fixing issue #2: 112-byte DEX file makes headerParser allocate and zero 4 GiB  
+  https://github.com/fkie-cad/headerParser/issues/2
+  
 ## v1.15.18 - 2026/12/07
-- Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.
-https://github.com/fkie-cad/headerParser/issues/1
+- Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.  
+  https://github.com/fkie-cad/headerParser/issues/1
