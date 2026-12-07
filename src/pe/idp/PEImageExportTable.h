@@ -108,16 +108,22 @@ void PE_parseImageExportTable(
     // This would not be neccessary, if its sure, that the named ordinals are ordered.
     if ( ied.NumberOfFunctions > ied.NumberOfNames )
     {
-        handled_size = ALIGN_UP_BY(ied.NumberOfFunctions, bits_per_block) / bits_per_block;
-        //printf("bits_per_block: 0x%x\n", bits_per_block);
-        //printf("handled_size: 0x%x\n", handled_size);
-        handled = malloc(handled_size * block_size);
-        if ( !handled )
+        // every function entry is stored in the file,
+        // so the table cannot be larger than the file
+        if ( !checkFileSpace(functions_array, 0, (size_t)ied.NumberOfFunctions * sizeof(uint32_t), file_size) )
         {
-            header_error("ERROR: No memory for handled array!\n");
-            goto clean;
+            header_error("ERROR: export function table exceeds file size! Skipping unnamed ordinals.\n");
         }
-        memzro(handled, handled_size);
+        else
+        {
+            handled_size = ALIGN_UP_BY(ied.NumberOfFunctions, bits_per_block) / bits_per_block;
+            handled = calloc(handled_size, block_size);
+            if ( !handled )
+            {
+                header_error("ERROR: No memory for handled array!\n");
+                goto clean;
+            }
+        }
     }
 
     // iterate through the blocks
@@ -195,7 +201,7 @@ void PE_parseImageExportTable(
                 continue;
             }
 
-            handled[handled_id] = handled[handled_id] | (1<<handled_offset);
+            handled[handled_id] = handled[handled_id] | (1u<<handled_offset);
         }
 
         // get function rva
@@ -270,7 +276,7 @@ void PE_parseImageExportTable(
                 debug_info("Handled id bigger than handled bitmap array size!\n");
                 continue;
             }
-            handled_value = handled[handled_id] & (1<<handled_offset);
+            handled_value = handled[handled_id] & (1u<<handled_offset);
 
             if ( handled_value )
             {
