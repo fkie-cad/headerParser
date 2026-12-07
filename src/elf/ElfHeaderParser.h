@@ -839,14 +839,15 @@ uint8_t Elf_sectionHeaderOffsetsAreValid(
         header_info("INFO: The section header offset is 0.\n");
         return 0;
     }
-    if ( start_file_offset + fh->e_shoff > file_size )
+    if ( fh->e_shoff > (uint64_t)file_size
+      || ! checkFileSpace(0, start_file_offset, (size_t)fh->e_shoff, file_size) )
     {
-        header_info("INFO: The section header offset (0x%"PRIx64") > file_size (0x%zu).\n",
-                fh->e_shoff, file_size);
+        header_info("INFO: The section header offset (0x%"PRIx64") > file_size (0x%zx).\n",
+                (ull)fh->e_shoff, file_size);
         return 0;
     }
     table_end = (size_t)fh->e_shoff + ( (size_t)fh->e_shnum *  (size_t)fh->e_shentsize);
-    if ( start_file_offset + table_end > file_size )
+    if ( ! checkFileSpace(0, start_file_offset, table_end, file_size) )
     {
         header_error("ERROR: end of section header table (0x%zx) > file_size (0x%zx)!\n",
                table_end, file_size);
@@ -975,7 +976,9 @@ uint32_t Elf_readSectionById(uint8_t** section,
     // get section info
     ElfSectionHeaderOffsets sh_offsets = Elf_getSectionHeaderOffsets(fh);
     table_start = (size_t)fh->e_shoff;
-    e_offset = table_start + index * fh->e_shentsize;
+    if ( fh->e_shentsize != 0 && index > (SIZE_MAX - table_start) / fh->e_shentsize )
+        return 0;
+    e_offset = table_start + (size_t)index * fh->e_shentsize;
 
     if ( !checkFileSpace(e_offset, start_file_offset, fh->e_shentsize, file_size) )
         return 0;
