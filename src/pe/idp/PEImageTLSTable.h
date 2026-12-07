@@ -89,18 +89,10 @@ void PE_parseImageTLSTable(PE64OptHeader* oh,
         if ( isMemZero(&tls, sizeof(tls)) )
             break;
 
-        s_offset = (size_t)(tls.StartAddressOfRawData - oh->ImageBase);
-        s_offset = PE_Rva2Foa((uint32_t)s_offset, svas, nr_of_sections);
-        s_offset += start_file_offset;
-
-        e_offset = (size_t)(tls.EndAddressOfRawData - oh->ImageBase);
-        e_offset = PE_Rva2Foa((uint32_t)e_offset, svas, nr_of_sections);
-        e_offset += start_file_offset;
+        s_offset = PE_Va2FoaA(tls.StartAddressOfRawData, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+        e_offset = PE_Va2FoaA(tls.EndAddressOfRawData, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+        cb_offset = PE_Va2FoaA(tls.AddressOfCallBacks, oh->ImageBase, start_file_offset, svas, nr_of_sections);
         
-        cb_offset = (size_t)(tls.AddressOfCallBacks - oh->ImageBase);
-        cb_offset = PE_Rva2Foa((uint32_t)cb_offset, svas, nr_of_sections);
-        cb_offset += start_file_offset;
-
         PE_printTLSEntry(&tls, i+1, bitness, *abs_file_offset+offset, s_offset, e_offset, cb_offset, file_size, fp, block_s);
 
         offset += e_size;

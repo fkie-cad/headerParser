@@ -11,6 +11,7 @@
 - Fixing issue #3: export bitmap only partially zeroed, unnamed ordinals randomly skipped  
   https://github.com/fkie-cad/headerParser/issues/3
 - Bounding the export function table against the file size before allocating the handled bitmap.
+- rva2fo over/underflow fixes
 
 ## v1.15.18 - 2026/12/07
 - Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.  

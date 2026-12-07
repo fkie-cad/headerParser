@@ -39,7 +39,20 @@ size_t PE_Rva2Foa(
     uint16_t svas_size
 );
 
+size_t PE_Rva2FoaA(
+    uint32_t va, 
+    size_t start_file_offset, 
+    SVAS* svas, 
+    uint16_t svas_size
+);
 
+size_t PE_Va2FoaA(
+    uint64_t va, 
+    uint64_t image_base, 
+    size_t start_file_offset, 
+    SVAS* svas, 
+    uint16_t svas_size
+);
 
 
 
@@ -104,12 +117,57 @@ size_t PE_Rva2Foa(uint32_t va, SVAS* svas, uint16_t svas_size)
     {
         sh_vas = &svas[i];
 
-        if ((va >= sh_vas->VirtualAddress) && (va <= sh_vas->VirtualAddress + sh_vas->SizeOfRawData))
+        if ( va >= sh_vas->VirtualAddress
+         && (uint64_t)va <= (uint64_t)sh_vas->VirtualAddress + sh_vas->SizeOfRawData )
         {
             return (size_t)va + sh_vas->PointerToRawData - sh_vas->VirtualAddress;
         }
     }
     return RVA_2_FOA_NOT_FOUND;
+}
+
+/**
+ * Convert an RVA to an absolute in-file offset.
+ *
+ * @param va uint32_t the virtual address (offset)
+ * @param start_file_offset size_t offset of the PE inside the file
+ * @param svas SVAS* Section Virtual Addresses
+ * @param svas_size uint16_t number of sections, size of svas
+ * @return size_t the absolute file offset or RVA_2_FOA_NOT_FOUND
+ */
+size_t PE_Rva2FoaA(uint32_t va, size_t start_file_offset, SVAS* svas, uint16_t svas_size)
+{
+    size_t fo = PE_Rva2Foa(va, svas, svas_size);
+    if ( fo == RVA_2_FOA_NOT_FOUND )
+        return RVA_2_FOA_NOT_FOUND;
+
+    return fo + start_file_offset;
+}
+
+/**
+ * Convert a VA (virtual address) to an absolute in-file offset.
+ *
+ * @param va uint64_t the virtual address
+ * @param image_base uint64_t the image base the va is relative to
+ * @param start_file_offset size_t offset of the PE inside the file
+ * @param svas SVAS* Section Virtual Addresses
+ * @param svas_size uint16_t number of sections, size of svas
+ * @return size_t the absolute file offset or RVA_2_FOA_NOT_FOUND
+ */
+size_t PE_Va2FoaA(uint64_t va, uint64_t image_base, size_t start_file_offset, SVAS* svas, uint16_t svas_size)
+{
+    uint64_t rva;
+
+    // a va below the image base is not convertible,
+    // and an rva does not fit more than 32 bits
+    if ( va < image_base )
+        return RVA_2_FOA_NOT_FOUND;
+
+    rva = va - image_base;
+    if ( rva > UINT32_MAX )
+        return RVA_2_FOA_NOT_FOUND;
+
+    return PE_Rva2FoaA((uint32_t)rva, start_file_offset, svas, svas_size);
 }
 
 #endif

@@ -77,25 +77,11 @@ void PE_parseImageLoadConfigTable(PE64OptHeader* oh,
     if ( PE_fillImageLoadConfigDirectory(&lcd, bitness, table_fo, start_file_offset, file_size, fp, block_s) != 0 )
         return;
     
-    to.seh = (size_t)(lcd.SEHandlerTable - oh->ImageBase);
-    to.seh = PE_Rva2Foa((uint32_t)to.seh, svas, nr_of_sections);
-    to.seh += start_file_offset;
-
-    to.fun = (size_t)(lcd.GuardCFFunctionTable - oh->ImageBase);
-    to.fun = PE_Rva2Foa((uint32_t)to.fun, svas, nr_of_sections);
-    to.fun += start_file_offset;
-
-    to.iat = (size_t)(lcd.GuardAddressTakenIatEntryTable - oh->ImageBase);
-    to.iat = PE_Rva2Foa((uint32_t)to.iat, svas, nr_of_sections);
-    to.iat += start_file_offset;
-
-    to.jmp = (size_t)(lcd.GuardLongJumpTargetTable - oh->ImageBase);
-    to.jmp = PE_Rva2Foa((uint32_t)to.jmp, svas, nr_of_sections);
-    to.jmp += start_file_offset;
-
-    to.ehc = (size_t)(lcd.GuardEHContinuationTable - oh->ImageBase);
-    to.ehc = PE_Rva2Foa((uint32_t)to.ehc, svas, nr_of_sections);
-    to.ehc += start_file_offset;
+    to.seh = PE_Va2FoaA(lcd.SEHandlerTable, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+    to.fun = PE_Va2FoaA(lcd.GuardCFFunctionTable, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+    to.iat = PE_Va2FoaA(lcd.GuardAddressTakenIatEntryTable, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+    to.jmp = PE_Va2FoaA(lcd.GuardLongJumpTargetTable, oh->ImageBase, start_file_offset, svas, nr_of_sections);
+    to.ehc = PE_Va2FoaA(lcd.GuardEHContinuationTable, oh->ImageBase, start_file_offset, svas, nr_of_sections);
 
     PE_printImageLoadConfigDirectory(&lcd, *abs_file_offset + table_fo, bitness, &to, file_size, fp, block_s);
 }

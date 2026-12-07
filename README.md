@@ -329,5 +329,5 @@ Published under [GNU GENERAL PUBLIC LICENSE](LICENSE).
 - Henning Braun ([henning.braun@fkie.fraunhofer.de](mailto:henning.braun@fkie.fraunhofer.de)) 
 
 ### Co-Author, Icon Art
-common_codeio.h, Icon.ico
+Icon.ico
 - Viviane Zwanger ([viviane.zwanger@fkie.fraunhofer.de](mailto:viviane.zwanger@fkie.fraunhofer.de))

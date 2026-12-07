@@ -89,14 +89,27 @@ void PE_parseImageExportTable(
     // iterate functions
     // convert rvas: function, name, nameordinal
     functions_array = PE_Rva2Foa(ied.AddressOfFunctions, svas, nr_of_sections);
+    if ( functions_array == RVA_2_FOA_NOT_FOUND )
+    {
+        header_error("ERROR: FileOffset of AddressOfFunctions (0x%x) not found!\n", ied.AddressOfFunctions);
+        goto clean;
+    }
     functions_array += start_file_offset;
 
     names_array = PE_Rva2Foa(ied.AddressOfNames, svas, nr_of_sections);
-    names_array += start_file_offset;
-    names_offset = names_array;
-
     names_ordinal_array = PE_Rva2Foa(ied.AddressOfNameOrdinals, svas, nr_of_sections);
-    names_ordinal_array += start_file_offset;
+    if ( names_array == RVA_2_FOA_NOT_FOUND || names_ordinal_array == RVA_2_FOA_NOT_FOUND )
+    {
+        header_error("ERROR: FileOffset of AddressOfNames/AddressOfNameOrdinals not found! Listing ordinals only.\n");
+        ied.NumberOfNames = 0;
+    }
+    else
+    {
+        names_array += start_file_offset;
+        names_ordinal_array += start_file_offset;
+    }
+
+    names_offset = names_array;
     names_ordinal_offset = names_ordinal_array;
 
     if ( !ied.NumberOfFunctions )
@@ -172,13 +185,13 @@ void PE_parseImageExportTable(
         {
             name_fo = PE_Rva2Foa(name_rva, svas, nr_of_sections);
             //printf("name_fo: 0x%zx\n", name_fo);
-            if ( name_fo != 0 )
+            if ( name_fo != RVA_2_FOA_NOT_FOUND )
             {
                 name_fo += start_file_offset;
                 name_size = readFile(fp, name_fo, BLOCKSIZE_SMALL, (uint8_t*)name);
             }
             //printf("name_size: 0x%zx\n", name_size);
-            if ( name_size < 2 || name_fo == 0 )
+            if ( name_size < 2 || name_fo == RVA_2_FOA_NOT_FOUND )
             {
                 name_size = 0;
                 name[0] = 0;
@@ -237,13 +250,13 @@ void PE_parseImageExportTable(
         if ( function_rva > 0 )
         {
             function_fo = PE_Rva2Foa(function_rva, svas, nr_of_sections);
-            if ( function_fo != 0 )
+            if ( function_fo != RVA_2_FOA_NOT_FOUND )
             {
                 function_fo += start_file_offset;
                 bytes_size = readFile(fp, function_fo, BLOCKSIZE_SMALL, block_s);
             }
 
-            if ( bytes_size == 0 || function_fo == 0)
+            if ( bytes_size == 0 || function_fo == RVA_2_FOA_NOT_FOUND )
             {
                 bytes_size = 0;
                 block_s[0] = 0;
@@ -318,13 +331,13 @@ void PE_parseImageExportTable(
             if ( function_rva > 0 )
             {
                 function_fo = PE_Rva2Foa(function_rva, svas, nr_of_sections);
-                if ( function_fo != 0 )
+                if ( function_fo != RVA_2_FOA_NOT_FOUND )
                 {
                     function_fo += start_file_offset;
                     bytes_size = readFile(fp, function_fo, BLOCKSIZE_SMALL, block_s);
                 }
 
-                if ( bytes_size == 0 || function_fo == 0)
+                if ( bytes_size == 0 || function_fo == RVA_2_FOA_NOT_FOUND )
                 {
                     bytes_size = 0;
                     block_s[0] = 0;
