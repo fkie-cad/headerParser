@@ -334,6 +334,7 @@ void DEX_fillStringIdItem(uint32_t offset,
                           uint32_t stringsNr)
 {
     size_t r_size;
+    size_t avail = 0;
     uint32_t utf16_size;
     uint8_t utf16_size_ln;
     DexStringIdItem item;
@@ -344,7 +345,13 @@ void DEX_fillStringIdItem(uint32_t offset,
 
     item.offset = GetIntXValueAtOffset(uint32_t, ptr, DexStringIdItemOffsets.offset);
     data_fo = item.offset + gp->file.start_offset;
-
+    
+    if ( !checkFileSpace(item.offset, gp->file.start_offset, 1, gp->file.size) )
+    {
+        header_error("ERROR: string data offset beyond file size!\n");
+        return;
+    }
+    
     r_size = readFile(gp->file.handle, data_fo, BLOCKSIZE_SMALL, gp->data.block_sub);
     if ( r_size == 0 )
     {
@@ -353,9 +360,13 @@ void DEX_fillStringIdItem(uint32_t offset,
     }
 
     ptr = &gp->data.block_sub[0];
-    utf16_size_ln = (uint8_t)parseUleb128(ptr, DexStringDataItemOffsets.utf16_size, &utf16_size);
+    utf16_size_ln = (uint8_t)parseUleb128(ptr, DexStringDataItemOffsets.utf16_size, r_size, &utf16_size);
+    if ( utf16_size_ln == 0 )
+    {
+        header_error("ERROR: incomplete string size!\n");
+        return;
+    }    
     data.utf16_size.val = utf16_size;
-//	data.data = item.offset;
 
     if ( data.utf16_size.val >= BLOCKSIZE_SMALL )
     {
@@ -372,27 +383,38 @@ void DEX_fillStringIdItem(uint32_t offset,
             return;
         }
         ptr = &gp->data.block_sub[0];
+        avail = r_size;
     }
     else
     {
         ptr = &gp->data.block_sub[utf16_size_ln];
+        avail = ( r_size > utf16_size_ln ) ? r_size - utf16_size_ln : 0;
     }
 
     if ( idx < stringsNr && data.utf16_size.val )
     {
-        string = (char*) malloc((data.utf16_size.val+1));
+        size_t copy_cb = ( data.utf16_size.val > avail ) ? avail : data.utf16_size.val;
+
+        // the string data is stored in the file, so the total cannot exceed it
+        if ( dexp->strings_cb + copy_cb + 1 > gp->file.size )
+        {
+            header_error("ERROR: total string data exceeds file size! Skipping remaining strings.\n");
+            return;
+        }
+        dexp->strings_cb += copy_cb + 1;
+
+        string = (char*) malloc(copy_cb + 1);
         if ( string != NULL )
         {
-            // memzro(string, (data.utf16_size.val+1)); // no build warning
-            memcpy(string, ptr, data.utf16_size.val);
-            string[data.utf16_size.val] = 0;
+            memcpy(string, ptr, copy_cb);
+            string[copy_cb] = 0;
         }
 
         strings[idx] = string;
     }
 
     if ( dexp->info_level & INFO_LEVEL_DEX_STRING_IDS )
-        DEX_printStringIdItem(&item, &data, strings, stringsNr, idx + 1, size, gp->file.abs_offset+offset, gp->file.start_offset, gp->data.block_sub);
+        DEX_printStringIdItem(&item, &data, strings, stringsNr, idx + 1, size, gp->file.abs_offset+offset, gp->file.start_offset, ptr, avail);
 }
 
 void DEX_fillTypeIdItem(uint32_t offset,

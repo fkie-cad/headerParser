@@ -27,7 +27,10 @@
   a table that does not fit the file is skipped, 
   not treated as a fatal error, so the rest of the file is still parsed.
 - `readFileA()` takes the file size and refuses an allocation larger than the file.
-
+- Bounding the DEX string table: 
+  the data offset of each string id item is checked against the file.
+- Allocating and terminating DEX strings at the number of bytes actually read.
+  
 ## v1.15.18 - 2026/12/07
 - Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.  
   https://github.com/fkie-cad/headerParser/issues/1

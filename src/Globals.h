@@ -202,6 +202,7 @@ typedef struct ElfParams {
 
 typedef struct DexParams {
     uint32_t info_level;
+    size_t strings_cb; // running total of allocated string data
 } DexParams, *PDexParams;
 
 //const unsigned char CRAMFS[] = { 0x28,, 0x0xCD, 0x3D, 0x45 };

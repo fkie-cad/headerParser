@@ -7,63 +7,8 @@
 #include "../stringPool.h"
 #include "DexFileHeader.h"
 
-static void DEX_printFileHeader(DEXFileHeader* h,
-                                uint8_t endian,
-                                size_t start_file_offset);
 
-static void DEX_printStringIdItem(DexStringIdItem* item,
-                                  DexStringDataItem* di,
-                                  char** strings,
-                                  uint32_t stringsNr,
-                                  uint32_t idx,
-                                  uint32_t ln,
-                                  size_t offset,
-                                  size_t start_file_offset,
-                                  unsigned char* data);
-
-static void DEX_printTypeIdItem(DexTypeIdItem* item,
-                                char** strings,
-                                uint32_t stringsNr,
-                                uint32_t idx,
-                                uint32_t ln,
-                                size_t offset);
-
-static void DEX_printProtoIdItem(DexProtoIdItem* item,
-                                 uint32_t idx,
-                                 uint32_t ln,
-                                 size_t offset);
-
-static void DEX_printFieldIdItem(DexFieldIdItem* item,
-                                 char** strings,
-                                 uint32_t stringsNr,
-                                 uint32_t idx,
-                                 uint32_t ln,
-                                 size_t offset);
-
-static void DEX_printMethodIdItem(DexMethodIdItem* item,
-                                  char** strings,
-                                  uint32_t stringsNr,
-                                  uint32_t idx,
-                                  uint32_t ln,
-                                  size_t offset);
-
-static void DEX_printClassDefItem(DexClassDefItem* item,
-                                  char** strings,
-                                  uint32_t stringsNr,
-                                  uint32_t idx,
-                                  uint32_t ln,
-                                  size_t offset);
-
-static void DEX_printMapList(DexMapList* l,
-                             size_t offset);
-
-static void DEX_printMapItem(DexMapItem* i,
-                             uint32_t idx,
-                             uint32_t ln,
-                             size_t offset);
-
-static char* getMapItemType(uint16_t type);
-
+static
 const char* getString(char** strings, size_t id, size_t size)
 {
     if ( id < size )
@@ -72,6 +17,7 @@ const char* getString(char** strings, size_t id, size_t size)
         return "None";
 }
 
+static
 void DEX_printFileHeader(DEXFileHeader* h, uint8_t endian, size_t start_file_offset)
 {
     int i;
@@ -118,7 +64,19 @@ void DEX_printFileHeader(DEXFileHeader* h, uint8_t endian, size_t start_file_off
     printf("\n");
 }
 
-void DEX_printStringIdItem(DexStringIdItem* item, DexStringDataItem* di, char** strings, uint32_t stringsNr, uint32_t idx, uint32_t ln, size_t offset, size_t start_file_offset, unsigned char* data)
+static
+void DEX_printStringIdItem(
+    DexStringIdItem* item, 
+    DexStringDataItem* di, 
+    char** strings, 
+    uint32_t stringsNr, 
+    uint32_t idx, 
+    uint32_t ln, 
+    size_t offset, 
+    size_t start_file_offset, 
+    const unsigned char* data, 
+    size_t data_cb
+)
 {
     Dex_String_Id_Item_Offsets offsets = DexStringIdItemOffsets;
 
@@ -128,12 +86,13 @@ void DEX_printStringIdItem(DexStringIdItem* item, DexStringDataItem* di, char** 
     printf("   - string_data:\n");
     printf("     - utf16_size%s: %u\n", fillOffset(DexStringDataItemOffsets.utf16_size, item->offset, start_file_offset), di->utf16_size.val);
     printf("     - data%s: ", fillOffset(DexStringDataItemOffsets.data, item->offset, start_file_offset));
-    for ( i = 0; i < di->utf16_size.val; i++ )
-        printf("%c", data[i+1]);
+    for ( i = 0; i < di->utf16_size.val && i < data_cb; i++ )
+        printf("%c", data[i]);
     printf("\n");
     printf("     - strings[%u]%s: %s\n", idx, fillOffset(DexStringDataItemOffsets.data, item->offset, start_file_offset), getString(strings, idx-1, stringsNr));
 }
 
+static
 void DEX_printTypeIdItem(DexTypeIdItem* item, char** strings, uint32_t stringsNr, uint32_t idx, uint32_t ln, size_t offset)
 {
     Dex_Type_Id_Item_Offsets offsets = DexTypeIdItemOffsets;
@@ -143,6 +102,7 @@ void DEX_printTypeIdItem(DexTypeIdItem* item, char** strings, uint32_t stringsNr
     printf("   - descriptor: %s\n", getString(strings, item->descriptor_idx, stringsNr));
 }
 
+static
 void DEX_printProtoIdItem(DexProtoIdItem* item, uint32_t idx, uint32_t ln, size_t offset)
 {
     Dex_Proto_Id_Item_Offsets offsets = DexProtoIdItemOffsets;
@@ -153,6 +113,7 @@ void DEX_printProtoIdItem(DexProtoIdItem* item, uint32_t idx, uint32_t ln, size_
     printf("   - parameters_off%s: 0x%x\n", fillOffset(offsets.parameters_off, offset, 0), item->parameters_off);
 }
 
+static
 void DEX_printFieldIdItem(DexFieldIdItem* item, char** strings, uint32_t stringsNr, uint32_t idx, uint32_t ln, size_t offset)
 {
     Dex_Field_Id_Item_Offsets offsets = DexFieldIdItemOffsets;
@@ -164,6 +125,7 @@ void DEX_printFieldIdItem(DexFieldIdItem* item, char** strings, uint32_t strings
     printf("   - name: %s\n", getString(strings, item->name_idx, stringsNr));
 }
 
+static
 void DEX_printMethodIdItem(DexMethodIdItem* item, char** strings, uint32_t stringsNr, uint32_t idx, uint32_t ln, size_t offset)
 {
     Dex_Method_Id_Item_Offsets offsets = DexMethodIdItemOffsets;
@@ -175,6 +137,7 @@ void DEX_printMethodIdItem(DexMethodIdItem* item, char** strings, uint32_t strin
     printf("   - name: %s\n", getString(strings, item->name_idx, stringsNr));
 }
 
+static
 void DEX_printClassDefItem(DexClassDefItem* item, char** strings, uint32_t stringsNr, uint32_t idx, uint32_t ln, size_t offset)
 {
     Dex_Class_Def_Item_Offsets offsets = DexClassDefItemOffsets;
@@ -212,6 +175,7 @@ void DEX_printClassDefItem(DexClassDefItem* item, char** strings, uint32_t strin
     printf("   - static_values_off%s: 0x%x\n", fillOffset(offsets.static_values_off, offset, 0), item->static_values_off);
 }
 
+static
 void DEX_printMapList(DexMapList* l, size_t offset)
 {
     Dex_Map_List_Offsets offsets = DexMapListOffsets;
@@ -220,17 +184,7 @@ void DEX_printMapList(DexMapList* l, size_t offset)
     printf(" - size%s: %u\n", fillOffset(offsets.size, offset, 0), l->size);
 }
 
-void DEX_printMapItem(DexMapItem* i, uint32_t idx, uint32_t ln, size_t offset)
-{
-    Dex_Map_Item_Offsets offsets = DexMapItemOffsets;
-
-    printf(" - Map Item (%u / %u):\n", idx, ln);
-    printf("   - type%s: %s (0x%x)\n", fillOffset(offsets.type, offset, 0), getMapItemType(i->type), i->type);
-    printf("   - unused%s: 0x%x\n", fillOffset(offsets.unused, offset, 0), i->unused);
-    printf("   - size%s: %u\n", fillOffset(offsets.size, offset, 0), i->size);
-    printf("   - offset%s: 0x%x\n", fillOffset(offsets.offset, offset, 0), i->offset);
-}
-
+static
 char* getMapItemType(uint16_t type)
 {
     switch (type)
@@ -257,6 +211,18 @@ char* getMapItemType(uint16_t type)
         case TYPE_ANNOTATIONS_DIRECTORY_ITEM: return "TYPE_ANNOTATIONS_DIRECTORY_ITEM";
         default: return "NONE";
     }
+}
+
+static
+void DEX_printMapItem(DexMapItem* i, uint32_t idx, uint32_t ln, size_t offset)
+{
+    Dex_Map_Item_Offsets offsets = DexMapItemOffsets;
+
+    printf(" - Map Item (%u / %u):\n", idx, ln);
+    printf("   - type%s: %s (0x%x)\n", fillOffset(offsets.type, offset, 0), getMapItemType(i->type), i->type);
+    printf("   - unused%s: 0x%x\n", fillOffset(offsets.unused, offset, 0), i->unused);
+    printf("   - size%s: %u\n", fillOffset(offsets.size, offset, 0), i->size);
+    printf("   - offset%s: 0x%x\n", fillOffset(offsets.offset, offset, 0), i->offset);
 }
 
 #endif

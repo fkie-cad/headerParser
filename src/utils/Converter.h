@@ -26,62 +26,6 @@
 
 
 
-uint16_t swapUint16(uint16_t value);
-uint32_t swapUint32(uint32_t value);
-uint64_t swapUint64(uint64_t value);
-
-void printBinUint8(uint8_t n);
-void printBinUint16(uint16_t n);
-void printBinUint32(uint32_t n);
-void printBinUint64(uint64_t n);
-
-/**
- * Write binary representation of n to output array.
- *
- * @param n uint8_t the number to convert
- * @param output char* the allocated output array with a size of 9 (8 bytes for the bits + 1 '0' byte)
- */
-void uint8ToBin(uint8_t n, char* output);
-
-/**
- * Write binary representation of n to output array.
- *
- * @param n uint16_t the number to convert
- * @param output char* the allocated output array with a size of 17 (16 bytes for the bits + 1 '0' byte)
- */
-void uint16ToBin(uint16_t n, char* output);
-
-/**
- * Write binary representation of n to output array.
- *
- * @param n uint32_t the number to convert
- * @param output char* the allocated output array with a size of 33 (32 bytes for the bits + 1 '0' byte)
- */
-void uint32ToBin(uint32_t n, char* output);
-
-/**
- * Write binary representation of n to output array.
- *
- * @param n uint64_t the number to convert
- * @param output char* the allocated output array with a size of 65 (64 bytes for the bits + 1 '0' byte)
- */
-void uint64ToBin(uint64_t n, char* output);
-
-int formatTimeStampD(time_t t, char* res, size_t res_size);
-int formatTimeStamp(time_t t, char* res, size_t res_size, const char* format);
-
-#if defined(_32BIT)
-int parseSizeT(const char* arg, uint32_t* value);
-#else
-int parseSizeT(const char* arg, uint64_t* value);
-#endif
-int parseUint64(const char* arg, uint64_t* value);
-int parseUint32(const char* arg, uint32_t* value);
-
-int parseUleb128(const unsigned char* ptr, uint8_t offset, uint32_t* value);
-
-
-
 uint16_t swapUint16(uint16_t value)
 {
     return (((value & 0x00FFu) << 8u) |
@@ -164,6 +108,12 @@ void printBinUint64(uint64_t n)
     }
 }
 
+/**
+ * Write binary representation of n to output array.
+ *
+ * @param n uint8_t the number to convert
+ * @param output char* the allocated output array with a size of 9 (8 bytes for the bits + 1 '0' byte)
+ */
 void uint8ToBin(uint8_t n, char* output)
 {
     int c, k;
@@ -180,6 +130,12 @@ void uint8ToBin(uint8_t n, char* output)
     output[last_i+1] = '\0';
 }
 
+/**
+ * Write binary representation of n to output array.
+ *
+ * @param n uint16_t the number to convert
+ * @param output char* the allocated output array with a size of 17 (16 bytes for the bits + 1 '0' byte)
+ */
 void uint16ToBin(uint16_t n, char* output)
 {
     int c, k;
@@ -196,6 +152,12 @@ void uint16ToBin(uint16_t n, char* output)
     output[last_i+1] = '\0';
 }
 
+/**
+ * Write binary representation of n to output array.
+ *
+ * @param n uint32_t the number to convert
+ * @param output char* the allocated output array with a size of 33 (32 bytes for the bits + 1 '0' byte)
+ */
 void uint32ToBin(uint32_t n, char* output)
 {
     int c, k;
@@ -212,6 +174,12 @@ void uint32ToBin(uint32_t n, char* output)
     output[last_i+1] = '\0';
 }
 
+/**
+ * Write binary representation of n to output array.
+ *
+ * @param n uint64_t the number to convert
+ * @param output char* the allocated output array with a size of 65 (64 bytes for the bits + 1 '0' byte)
+ */
 void uint64ToBin(uint64_t n, char* output)
 {
     int c, k;
@@ -226,13 +194,6 @@ void uint64ToBin(uint64_t n, char* output)
             output[last_i-c] = '0';
     }
     output[last_i+1] = '\0';
-}
-
-int formatTimeStampD(time_t t, char* res, size_t res_size)
-{
-    static const char format[] = "%a %d %b %Y";
-
-    return formatTimeStamp(t, res, res_size, format);
 }
 
 /**
@@ -265,18 +226,12 @@ int formatTimeStamp(time_t t, char* res, size_t res_size, const char* format)
     return 0;
 }
 
-#if defined(_32BIT)
-int parseSizeT(const char* arg, uint32_t* value)
+int formatTimeStampD(time_t t, char* res, size_t res_size)
 {
-    return parseUint32(arg, value);
-}
-#else
-int parseSizeT(const char* arg, uint64_t* value)
-{
-    return parseUint64(arg, value);
-}
-#endif
+    static const char format[] = "%a %d %b %Y";
 
+    return formatTimeStamp(t, res, res_size, format);
+}
 
 /**
  * Parse decimal or hex string to uint16_t.
@@ -341,29 +296,47 @@ int parseUint32(const char* arg, uint32_t* value)
     return 0;
 }
 
+#if defined(_32BIT)
+int parseSizeT(const char* arg, uint32_t* value)
+{
+    return parseUint32(arg, value);
+}
+#else
+int parseSizeT(const char* arg, uint64_t* value)
+{
+    return parseUint64(arg, value);
+}
+#endif
+
 /**
  * Parses Uleb128 into uint32_t value.
  *
  * @param ptr unsigned char* the source ptr
  * @param offset uint8_t offset into the source ptr where the value should begin
+ * @param size size_t number of valid bytes in ptr
  * @param value uint32_t* the value to fill
- * @return int number of bytes used for the Uleb128 value in ptr
+ * @return int number of bytes used for the Uleb128 value in ptr, 0 if it does not fit into size
  */
-int parseUleb128(const unsigned char* ptr, uint8_t offset, uint32_t* value)
+int parseUleb128(const unsigned char* ptr, uint8_t offset, size_t size, uint32_t* value)
 {
     int i;
     uint8_t cur;
     *value = 0;
+
     for ( i = 0; i < LEB128_SIZE; i++ )
     {
+        if ( (size_t)offset + (size_t)i >= size )
+            return 0;
+
         cur = ptr[offset+i];
         *value = *value | ((cur&FIRST_SEVEN_BIT_MASK) << (7u*i));
 
         if ( (cur & MOST_SIGNIFICANT_BIT_MASK) != MOST_SIGNIFICANT_BIT_MASK)
-            break;
+            return i+1;
     }
 
-    return i+1;
+    // no terminating byte within LEB128_SIZE
+    return 0;
 }
 
 #endif
