@@ -550,7 +550,7 @@ uint8_t getInfoLevel(char* arg)
     char* endptr;
     level = (uint8_t)strtol(arg, &endptr, 10);
 
-    if ( endptr == arg )
+    if ( endptr == arg || *endptr != '\0' )
     {
         header_info("INFO: %s could not be converted to a number: Not a number!\nSetting to 1!\n", arg);
         level = INFO_LEVEL_BASIC;

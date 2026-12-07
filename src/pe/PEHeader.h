@@ -67,28 +67,28 @@ extern const uint8_t MAGIC_DOS_STUB_BEGINNING[MAGIC_DOS_STUB_BEGINNING_LN];
 
 typedef struct PEImageDosHeader
 {
-    char signature[MAGIC_PE_BYTES_LN]; // = { 'M', 'Z' }
-    uint16_t lastsize;
-    uint16_t nblocks;
-    uint16_t nreloc;
-    uint16_t hdrsize;
-    uint16_t minalloc;
-    uint16_t maxalloc;
-    uint16_t ss; // 2 byte value
-    uint16_t sp; // 2 byte value
-    uint16_t checksum;
-    uint16_t ip; // 2 byte value
-    uint16_t cs; // 2 byte value
-    uint16_t relocpos;
-    uint16_t noverlay;
-    uint16_t reserved1[4];
-    uint16_t oem_id;
-    uint16_t oem_info;
-    uint16_t reserved2[10];
-    uint32_t e_lfanew; // Offset to the 'PE\0\0' signature relative to the beginning of the file
-} PEImageDosHeader;
+    char signature[MAGIC_PE_BYTES_LN]; // 00  = { 'M', 'Z' }
+    uint16_t lastsize; // 02
+    uint16_t nblocks; // 04
+    uint16_t nreloc; // 06
+    uint16_t hdrsize; // 08
+    uint16_t minalloc; // 0a
+    uint16_t maxalloc; // 0c
+    uint16_t ss; // 0e
+    uint16_t sp; // 10
+    uint16_t checksum; // 12
+    uint16_t ip; // 14
+    uint16_t cs; // 16
+    uint16_t relocpos; // 18
+    uint16_t noverlay; // 1a
+    uint16_t reserved1[4]; // 1c
+    uint16_t oem_id; // 20
+    uint16_t oem_info; // 22
+    uint16_t reserved2[10]; // 24
+    uint32_t e_lfanew; // 3c Offset to the 'PE\0\0' signature relative to the beginning of the file
+} PEImageDosHeader; // 40
 
-#define PE_COFF_FILE_HEADER_SIZE (20)
+#define PE_COFF_FILE_HEADER_SIZE (0x14)
 
 typedef struct PECoffFileHeader
 {
@@ -127,10 +127,10 @@ typedef struct pe_data_directory
 {
     // VirtualAddress, is actually the RVA of the table. The
     // RVA is the address of the table relative to the base address of the image when the table is loaded.
-    uint32_t VirtualAddress;
+    uint32_t VirtualAddress; // 00
     // The size in bytes.
-    uint32_t Size;
-} PEDataDirectory;
+    uint32_t Size; // 04
+} PEDataDirectory;  // 08
 
 enum ImageDirectoryEntries {
     IMG_DIR_ENTRY_EXPORT, // 0
@@ -159,46 +159,46 @@ extern const char* ImageDirectoryEntryNames[IMAGE_DIRECTORY_ENTRY_NAMES_LN];
  */
 typedef struct PE64OptHeader
 {
-    uint16_t Magic;
-    char MajorLinkerVersion;
-    char MinorLinkerVersion;
-    uint32_t SizeOfCode;
-    uint32_t SizeOfInitializedData;
-    uint32_t SizeOfUninitializedData;
-    uint32_t AddressOfEntryPoint;  //The RVA of the code entry point
+    uint16_t Magic; // 00
+    char MajorLinkerVersion; // 02
+    char MinorLinkerVersion; // 03
+    uint32_t SizeOfCode; // 04
+    uint32_t SizeOfInitializedData; // 08
+    uint32_t SizeOfUninitializedData; // 0C
+    uint32_t AddressOfEntryPoint;  // 10 The RVA of the code entry point
     // The address that is relative to the image base of the beginning-of-code section when it is loaded into memory
-    uint32_t BaseOfCode;
-    uint32_t BaseOfData; // 32 bit specific,
+    uint32_t BaseOfCode; // 14
+    uint32_t BaseOfData; // 18 32 bit specific (not included in PE32+)
     // The next 21 fields are an extension to the COFF optional header format
     // The preferred address of the first byte of image when loaded into memory; must be a multiple of 64 K.
     // The default for DLLs is 0x10000000. The default for Windows CE EXEs is 0x00010000.
     // The default for Windows NT, Windows 2000, Windows XP, Windows 95, Windows 98, and Windows Me is 0x00400000.
-    uint64_t ImageBase;
-    uint32_t SectionAlignment;
-    uint32_t FileAlignment;
-    uint16_t MajorOSVersion;
-    uint16_t MinorOSVersion;
-    uint16_t MajorImageVersion;
-    uint16_t MinorImageVersion;
-    uint16_t MajorSubsystemVersion;
-    uint16_t MinorSubsystemVersion;
-    uint32_t Win32VersionValue;
-    uint32_t SizeOfImage;
+    uint64_t ImageBase; // 1C / 18 (uint32_t in PE32)
+    uint32_t SectionAlignment; // 20
+    uint32_t FileAlignment; // 24
+    uint16_t MajorOSVersion; // 28
+    uint16_t MinorOSVersion; // 2a
+    uint16_t MajorImageVersion; // 2c
+    uint16_t MinorImageVersion; // 2e
+    uint16_t MajorSubsystemVersion; // 30
+    uint16_t MinorSubsystemVersion; // 32
+    uint32_t Win32VersionValue; // 34
+    uint32_t SizeOfImage; // 38
     //	The size of the PE header and the section (object) table.
     //	The raw data for the sections starts immediately after all the header component
-    uint32_t SizeOfHeaders;
-    uint32_t Checksum;
-    uint16_t Subsystem;
-    uint16_t DLLCharacteristics;
-    uint64_t SizeOfStackReserve;
-    uint64_t SizeOfStackCommit;
-    uint64_t SizeOfHeapReserve;
-    uint64_t SizeOfHeapCommit;
-    uint32_t LoaderFlags;
-    uint32_t NumberOfRvaAndSizes;
+    uint32_t SizeOfHeaders; // 3X
+    uint32_t Checksum; // 40
+    uint16_t Subsystem; // 44
+    uint16_t DLLCharacteristics; // 46
+    uint64_t SizeOfStackReserve; // 48
+    uint64_t SizeOfStackCommit; // 50
+    uint64_t SizeOfHeapReserve; // 58
+    uint64_t SizeOfHeapCommit; // 60
+    uint32_t LoaderFlags; // 68
+    uint32_t NumberOfRvaAndSizes; // 6C
     // Can have any number of elements, matching the number in NumberOfRvaAndSizes.
     // However, it is always 16 in (normal) PE files.
-    PEDataDirectory* DataDirectory;
+    PEDataDirectory* DataDirectory; // 70
 } PE64OptHeader;
 
 /**
@@ -206,16 +206,16 @@ typedef struct PE64OptHeader
  */
 typedef struct PE32OptHeader
 {
-    uint16_t Magic; //decimal number 267 => 32 bit, 523 => 64 bit, and 263 =>ROM image.
-    char MajorLinkerVersion;
-    char MinorLinkerVersion;
-    uint32_t SizeOfCode;
-    uint32_t SizeOfInitializedData;
-    uint32_t SizeOfUninitializedData;
-    uint32_t AddressOfEntryPoint;  //The RVA of the code entry point
-    uint32_t BaseOfCode;
-    uint32_t BaseOfData;
-    /*The next 21 fields are an extension to the COFF optional header format*/
+    uint16_t Magic; // 00 decimal number 267 => 32 bit, 523 => 64 bit, and 263 =>ROM image.
+    char MajorLinkerVersion; // 02
+    char MinorLinkerVersion; // 03
+    uint32_t SizeOfCode; // 04
+    uint32_t SizeOfInitializedData; // 08
+    uint32_t SizeOfUninitializedData; // 0C
+    uint32_t AddressOfEntryPoint;  // 10 The RVA of the code entry point
+    uint32_t BaseOfCode; // 14
+    uint32_t BaseOfData; // 18
+    /* The next 21 fields are an extension to the COFF optional header format */
     uint32_t ImageBase;
     uint32_t SectionAlignment;
     uint32_t FileAlignment;
@@ -880,15 +880,15 @@ typedef struct _PPE_SCOPE_TABLE {
 /// 
 
 typedef struct _PE_DEBUG_TABLE_ENTRY {
-    uint32_t Characteristics; // 0 4 Characteristics Reserved, must be zero.
-    uint32_t TimeDateStamp; // 4 4  The time and date that the debug data was created. The value of field TimeDateStamp in COFF File Header of a deterministic PE/COFF file does not indicate the date and time when the file was produced and should not be interpreted that way. Instead the value of the field is derived from a hash of the file content. The algorithm used to calculate this value is an implementation detail of the tool that produced the file.
-    uint16_t MajorVersion; // 8 2  The major version number of the debug data format.
-    uint16_t MinorVersion; // 10 2  The minor version number of the debug data format.
-    uint32_t Type; // 12 4  The format of debugging information. This field enables support of multiple debuggers. For more information, see Debug Type.
-    uint32_t SizeOfData; // 16 4  The size of the debug data (not including the debug directory itself).
-    uint32_t AddressOfRawData; // 20 4  The address of the debug data when loaded, relative to the image base.
-    uint32_t PointerToRawData; // 24 4  The file pointer to the debug data.
-} PE_DEBUG_TABLE_ENTRY, *PPE_DEBUG_TABLE_ENTRY;
+    uint32_t Characteristics; // 00 4 Characteristics Reserved, must be zero.
+    uint32_t TimeDateStamp; // 04 4  The time and date that the debug data was created. The value of field TimeDateStamp in COFF File Header of a deterministic PE/COFF file does not indicate the date and time when the file was produced and should not be interpreted that way. Instead the value of the field is derived from a hash of the file content. The algorithm used to calculate this value is an implementation detail of the tool that produced the file.
+    uint16_t MajorVersion; // 08 2  The major version number of the debug data format.
+    uint16_t MinorVersion; // 0a 2  The minor version number of the debug data format.
+    uint32_t Type; // 0c 4  The format of debugging information. This field enables support of multiple debuggers. For more information, see Debug Type.
+    uint32_t SizeOfData; // 10 4  The size of the debug data (not including the debug directory itself).
+    uint32_t AddressOfRawData; // 14 4  The address of the debug data when loaded, relative to the image base.
+    uint32_t PointerToRawData;  // 18 4  The file pointer to the debug data.
+} PE_DEBUG_TABLE_ENTRY, *PPE_DEBUG_TABLE_ENTRY; // 20
 #define PE_DEBUG_TABLE_ENTRY_SIZE (sizeof(PE_DEBUG_TABLE_ENTRY))
 
 //Debug Type
@@ -927,23 +927,23 @@ typedef struct _PE_DEBUG_TABLE_ENTRY {
 #define GUID_STR_BUFFER_SIZE (GUID_STR_SIZE+1)
 typedef struct _PE_CODEVIEW_DBG_H {
     union {
-        uint32_t Signature; // 0 4 0x52 0x53 0x44 0x53 (ASCII string: "RSDS")
+        uint32_t Signature; // 00 4 0x52 0x53 0x44 0x53 (ASCII string: "RSDS")
         uint8_t SignatureA[4]; 
     };
-    uint8_t Guid[GUID_BIN_SIZE]; // 4 16 GUID (Globally Unique Identifier) of the associated PDB. Guid and Age are used to match PE/COFF image with the associated PDB.
-    uint32_t Age; // 20 4 Iteration of the PDB. The first iteration is 1. The iteration is incremented each time the PDB content is augmented.
-    char* PathPtr; // 24 UTF-8 NUL-terminated path to the associated .pdb file
-} PE_CODEVIEW_DBG_H, *PPE_CODEVIEW_DBG_H;
+    uint8_t Guid[GUID_BIN_SIZE]; // 04 16 GUID (Globally Unique Identifier) of the associated PDB. Guid and Age are used to match PE/COFF image with the associated PDB.
+    uint32_t Age; // 14 4 Iteration of the PDB. The first iteration is 1. The iteration is incremented each time the PDB content is augmented.
+    char* PathPtr; // 18 UTF-8 NUL-terminated path to the associated .pdb file
+} PE_CODEVIEW_DBG_H, *PPE_CODEVIEW_DBG_H; // 20
 #define PE_RDS_SIG (0x53445352)
 
 
 typedef struct _PE_EMBEDED_PDB_DBG_H {
     union {
-        uint32_t Signature; // 0 4 0x4D 0x50 0x44 0x42 (ASCII string: "MPDB")
+        uint32_t Signature; // 00 4 0x4D 0x50 0x44 0x42 (ASCII string: "MPDB")
         uint8_t SignatureA[4]; // 
     };
-    uint32_t UncompressedSize; // 4 4 The size of decompressed Portable PDB image
-    uint8_t PortablePdbImage[1]; // 8 SizeOfData - 8 Portable PDB image compressed using Deflate algorithm
+    uint32_t UncompressedSize; // 04 4 The size of decompressed Portable PDB image
+    uint8_t PortablePdbImage[1]; // 08 SizeOfData - 8 Portable PDB image compressed using Deflate algorithm
 } PE_EMBEDED_PDB_DBG_H, *PPE_EMBEDED_PDB_DBG_H;
 
 
@@ -962,12 +962,12 @@ typedef struct _PE_PDB_CHECK_SUM_DBG_H {
 
 typedef struct _PE_R2R_PERF_MAP_DBG_H {
     union {
-        uint32_t Magic; // 0 4 0x52 0x32 0x52 0x4D (ASCII string: "R2RM")
+        uint32_t Magic; // 00 4 0x52 0x32 0x52 0x4D (ASCII string: "R2RM")
         uint8_t MagicA[4]; // 
     };
-    uint8_t Signature[0x10]; // 4 16 Byte sequence uniquely identifying the associated PerfMap
-    uint32_t Version; // 20 4 Version number of the PerfMap. Currently only version 1 is supported.
-    char Path[1]; // 24 Path UTF-8 NUL-terminated path to the associated .r2rmap file.
+    uint8_t Signature[0x10]; // 04 16 Byte sequence uniquely identifying the associated PerfMap
+    uint32_t Version; // 14 4 Version number of the PerfMap. Currently only version 1 is supported.
+    char Path[1]; // 18 Path UTF-8 NUL-terminated path to the associated .r2rmap file.
 } PE_R2R_PERF_MAP_DBG_H, *PPE_R2R_PERF_MAP_DBG_H;
 
 
