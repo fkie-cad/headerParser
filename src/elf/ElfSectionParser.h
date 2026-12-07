@@ -44,7 +44,7 @@ int Elf_parseSymTab(
         return -1;
     }
 
-    if ( !checkFileSpace((size_t)sh->sh_offset, start_file_offset, (size_t)sh->sh_size, file_size) )
+    if ( !checkFileSpace64(sh->sh_offset, start_file_offset, sh->sh_size, file_size) )
         return -1;
 
     // read new block to ease up offsetting
@@ -74,7 +74,7 @@ int Elf_parseSymTab(
         if ( sym.st_name > 0 && sym.st_name < strtab_size-1 )
         {
             name = (char*) &strtab[sym.st_name];
-            name_max_size = strtab_size - sym.st_name - 1;
+            name_max_size = (uint32_t)((strtab_size - sym.st_name - 1 > INT_MAX) ? INT_MAX : strtab_size - sym.st_name - 1);
         }
         else
         {

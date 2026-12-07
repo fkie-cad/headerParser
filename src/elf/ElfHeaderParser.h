@@ -415,8 +415,8 @@ uint8_t Elf_programHeaderOffsetsAreValid(
     }
     if ( start_file_offset + file_header->e_phoff > file_size )
     {
-        header_info("INFO: The program header offset (0x%"PRIx64") is greater than file_size (0x%zu).\n",
-                file_header->e_phoff, file_size);
+        header_info("INFO: The program header offset (0x%llx) is greater than file_size (0x%zx).\n",
+                (ull)file_header->e_phoff, file_size);
         return 0;
     }
 //	table_end = file_header->e_phoff + (file_header->e_phnum * file_header->e_phentsize);
@@ -573,16 +573,16 @@ uint8_t Elf_checkProgramHeaderTableEntry(
 //	}
     if ( start_file_offset + ph->p_offset >= file_size )
     {
-        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - p_offset (0x%"PRIx64") is >= file_size (0x%zx)\n",
-                 ph->p_offset, file_size);
+        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - p_offset (0x%llx) is >= file_size (0x%zx)\n",
+                 (ull)ph->p_offset, file_size);
         offset += (uint16_t)strlen(errors);
         valid = 0;
     }
     if ( start_file_offset + ph->p_offset + ph->p_filesz >= file_size )
     {
         snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset,
-                 " - p_offset (0x%"PRIx64") + p_filesz (0x%"PRIx64") = (0x%"PRIx64") is >= file_size (0x%zx)\n",
-                 ph->p_offset, ph->p_filesz, ph->p_offset + ph->p_filesz, file_size);
+                 " - p_offset (0x%llx) + p_filesz (0x%llx) = (0x%llx) is >= file_size (0x%zx)\n",
+                 (ull)ph->p_offset, (ull)ph->p_filesz, (ull)ph->p_offset + (ull)ph->p_filesz, file_size);
         offset += (uint16_t)strlen(errors);
         valid = 0;
     }
@@ -729,9 +729,15 @@ int Elf_readSectionByNameType(
     if ( s != 0 )
         return s;
 
-    if ( !checkFileSpace((size_t)sht_entry.sh_offset, start_file_offset, (size_t)sht_entry.sh_size, file_size) )
+    if ( !checkFileSpace64(sht_entry.sh_offset, start_file_offset, sht_entry.sh_size, file_size) )
         return -5;
 
+    if ( sht_entry.sh_size > UINT32_MAX )
+    {
+        header_error("ERROR: section size (0x%llx) exceeds 0x%x!\n", (ull)sht_entry.sh_size, UINT32_MAX);
+        return -5;
+    }
+    
     sht_entry.sh_offset += start_file_offset;
 
     *section_size = (uint32_t)readFileA(fp, (size_t)sht_entry.sh_offset, (size_t)sht_entry.sh_size, section);
@@ -767,7 +773,7 @@ int Elf_getSectionTableEntryByNameType(
     if ( sec_name == NULL && sec_type == (uint32_t)-1 )
         return -1;
 
-    if ( !checkFileSpace((size_t)fh->e_shoff, start_file_offset, fh->e_shentsize, file_size) )
+    if ( !checkFileSpace64(fh->e_shoff, start_file_offset, fh->e_shentsize, file_size) )
         return -1;
 
     // read new large block to ease up offsetting
@@ -828,7 +834,7 @@ uint8_t Elf_sectionHeaderOffsetsAreValid(
     size_t file_size
 )
 {
-    size_t table_end = 0;
+    uint64_t table_end = 0;
     if ( fh->e_shnum < 1 )
     {
         header_info("INFO: The section header number is %u.\n", fh->e_shnum);
@@ -839,18 +845,17 @@ uint8_t Elf_sectionHeaderOffsetsAreValid(
         header_info("INFO: The section header offset is 0.\n");
         return 0;
     }
-    if ( fh->e_shoff > (uint64_t)file_size
-      || ! checkFileSpace(0, start_file_offset, (size_t)fh->e_shoff, file_size) )
+    if ( ! checkFileSpace64(fh->e_shoff, start_file_offset, 0, file_size) )
     {
-        header_info("INFO: The section header offset (0x%"PRIx64") > file_size (0x%zx).\n",
+        header_info("INFO: The section header offset (0x%llx) > file_size (0x%zx).\n",
                 (ull)fh->e_shoff, file_size);
         return 0;
     }
-    table_end = (size_t)fh->e_shoff + ( (size_t)fh->e_shnum *  (size_t)fh->e_shentsize);
-    if ( ! checkFileSpace(0, start_file_offset, table_end, file_size) )
+    table_end = (uint64_t)fh->e_shoff + ( (uint64_t)fh->e_shnum * (uint64_t)fh->e_shentsize );
+    if ( ! checkFileSpace64(table_end, start_file_offset, 0, file_size) )
     {
-        header_error("ERROR: end of section header table (0x%zx) > file_size (0x%zx)!\n",
-               table_end, file_size);
+        header_error("ERROR: end of section header table (0x%llx) > file_size (0x%zx)!\n",
+               (ull)table_end, file_size);
         return 0;
     }
 
@@ -883,7 +888,7 @@ void Elf_readSectionHeaderEntries(
     size_t size = 0;
     size_t table_start;
 
-    if ( !checkFileSpace((size_t)fh->e_shoff, start_file_offset, fh->e_shentsize, file_size) )
+    if ( !checkFileSpace64(fh->e_shoff, start_file_offset, fh->e_shentsize, file_size) )
         return;
 
     // read new large block to ease up offsetting
@@ -968,20 +973,22 @@ uint32_t Elf_readSectionById(uint8_t** section,
 {
     uint8_t* ptr;
     size_t size;
-    size_t sh_size;
-    size_t table_start;
+    uint64_t sh_size;
+    uint64_t e_offset64;
     size_t e_offset;
-    size_t sh_offset;
+    uint64_t sh_offset;
 
     // get section info
     ElfSectionHeaderOffsets sh_offsets = Elf_getSectionHeaderOffsets(fh);
-    table_start = (size_t)fh->e_shoff;
-    if ( fh->e_shentsize != 0 && index > (SIZE_MAX - table_start) / fh->e_shentsize )
+    if ( fh->e_shoff > (uint64_t)file_size )
         return 0;
-    e_offset = table_start + (size_t)index * fh->e_shentsize;
 
-    if ( !checkFileSpace(e_offset, start_file_offset, fh->e_shentsize, file_size) )
+    e_offset64 = fh->e_shoff + (uint64_t)index * fh->e_shentsize;
+
+    if ( !checkFileSpace64(e_offset64, start_file_offset, fh->e_shentsize, file_size) )
         return 0;
+
+    e_offset = (size_t)e_offset64;
 
 //	size = readBlock(file_name, e_offset+start_file_offset);
     size = readFile(fp, (size_t)(e_offset+start_file_offset), BLOCKSIZE_SMALL, block_s);
@@ -990,16 +997,22 @@ uint32_t Elf_readSectionById(uint8_t** section,
 
     ptr = &block_s[0];
 
-    sh_offset = (size_t)Elf_parseBitnessedValue(fh, ptr, sh_offsets.sh_offset);
-    sh_size = (size_t)Elf_parseBitnessedValue(fh, ptr, sh_offsets.sh_size);
+    sh_offset = Elf_parseBitnessedValue(fh, ptr, sh_offsets.sh_offset);
+    sh_size = Elf_parseBitnessedValue(fh, ptr, sh_offsets.sh_size);
 
     // read section
-    if ( !checkFileSpace(sh_offset, start_file_offset, sh_size, file_size) )
+    if ( !checkFileSpace64(sh_offset, start_file_offset, sh_size, file_size) )
         return 0;
-
+    
+    if ( sh_size > UINT32_MAX )
+    {
+        header_error("ERROR: section size (0x%llx) exceeds 0x%x!\n", (ull)sh_size, UINT32_MAX);
+        return 0;
+    }
+    
     sh_offset += start_file_offset;
 
-    size = readFileA(fp, (size_t)sh_offset, sh_size, section);
+    size = readFileA(fp, (size_t)sh_offset, (size_t)sh_size, section);
 
     return (uint32_t)size;
 }
@@ -1093,33 +1106,20 @@ uint8_t Elf_checkSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, c
     if ( sh->sh_type == ElfSectionHeaderTypes.SHT_NULL )
         return valid;
 
-//	if ( sh->sh_offset == 0 )
-//	{
-//		snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - sh_offset is 0\n");
-//		offset += strlen(errors);
-//		valid = 0;
-//	}
     if ( start_file_offset + sh->sh_offset > file_size )
     {
-        snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - sh_offset (0x%"PRIx64") is > file_size (0x%zu)\n",
-                 sh->sh_offset, file_size);
+        snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - sh_offset (0x%llx) is > file_size (0x%zx)\n",
+                 (ull)sh->sh_offset, file_size);
         offset += (uint16_t)strlen(errors);
         valid = 0;
     }
-//	if ( sh->sh_size == 0 )
-//	{
-////		errors[1] = "sh_size is 0.";
-//		snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - sh_size is 0\n");
-//		offset += strlen(errors);
-//		valid = 0;
-//	}
     if ( !(Elf_hasFlag(sh->sh_flags, ElfSectionHeaderFlags.SHF_ALLOC & ElfSectionHeaderFlags.SHF_WRITE)
             && sh->sh_type == ElfSectionHeaderTypes.SHT_NOBITS )
         && start_file_offset + sh->sh_offset + sh->sh_size > file_size )
     {
         snprintf(&errors[offset], ERRORS_BUFFER_SIZE,
-                 " - sh_offset (0x%"PRIx64") + sh_size (0x%"PRIx64") = (0x%"PRIx64") is > file_size (0x0x%zu)\n",
-                 sh->sh_offset, sh->sh_size, sh->sh_offset + sh->sh_size, file_size);
+                 " - sh_offset (0x%llx) + sh_size (0x%llx) = (0x%llx) is > file_size (0x%zx)\n",
+                 (ull)sh->sh_offset, (ull)sh->sh_size, (ull)sh->sh_offset + (ull)sh->sh_size, file_size);
         offset += (uint16_t)strlen(errors);
         valid = 0;
     }

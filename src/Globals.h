@@ -29,6 +29,7 @@
 
 #include "print.h"
 
+typedef unsigned long long ull;
 
 // _t_ type
 // _p_ pointer

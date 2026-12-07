@@ -85,7 +85,9 @@ function buildTarget() {
     fi
     dp=$((dp & ~$DP_FLAG_ERROR))
 
-    local flags="-Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -Wall -pedantic -Wextra -Werror=return-type -Werror=overflow -Werror=format -fvisibility=hidden"
+    local flags="-Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -fvisibility=hidden"
+    flags="${flags} -Wall -pedantic -Wextra -Werror=return-type -Werror=overflow -Werror=format"
+    flags="${flags} -Wno-unused-parameter"
     if (( ${build_mode} == $MODE_DEBUG )); then
         flags="${flags} -ggdb -O0"
     else

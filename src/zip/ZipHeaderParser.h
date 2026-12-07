@@ -251,7 +251,7 @@ static size_t ZIP_findEndLocator(size_t file_size, FILE* fp, uint8_t* block, siz
         }
 
         debug_info("fo: 0x%zx\n", fo);
-        debug_info("bytes_read: 0x%zx\n", bytes_read);
+        debug_info("bytes_read: 0x%zx\n", r);
 
         // walk backward; last match wins (handles a comment that embeds the signature)
         for ( size_t i = block_cb - MAGIC_ZIP_BYTES_LN; ; i-- )

@@ -12,53 +12,6 @@
 #include "common_fileio.h"
 
 
-/**
- * Check space left in file, depending on offset and needed size.
- *
- * @param rel_offset size_t
- * @param abs_offset size_t
- * @param needed uint16_t
- * @param file_size size_t
- * @return uint8_t bool success value
- */
-uint8_t checkFileSpace(size_t rel_offset,
-                              size_t abs_offset,
-                              size_t needed,
-                              size_t file_size);
-
-/**
- * Check space left in large block, depending on offset and needed size.
- * If data.block_main is too small, read in new bytes starting form offset and adjust abs_file_offset and rel_offset.
- *
- * @param rel_offset size_t*
- * @param abs_offset size_t*
- * @param needed  uint16_t
- * @param block_l  unsigned char[BLOCKSIZE_LARGE]
- * @param file_name  const char*
- * @return uint8_t bool success value
- */
-static uint8_t checkLargeBlockSpace(size_t* rel_offset,
-                                    size_t* abs_offset,
-                                    size_t needed,
-                                    unsigned char* block_l,
-                                    FILE* fp);
-
-/**
- * Check space left in standard block, depending on offset and needed size.
- * If data.block_sub is too small, read in new bytes starting form offset and adjust abs_file_offset.
- *
- * @param rel_offset size_t*
- * @param abs_offset size_t*
- * @param needed uint16_t
- * @param block_s unsigned char[BLOCKSIZE_SMALL]
- * @param file_name const char*
- * @return uint8_t bool success value
- */
-static uint8_t checkStandardBlockSpace(size_t* rel_offset,
-                                       size_t* abs_offset,
-                                       size_t needed,
-                                       unsigned char* block_s,
-                                       FILE* fp);
 
 /**
  * Check space left in file, depending on offset and needed size.
@@ -69,6 +22,7 @@ static uint8_t checkStandardBlockSpace(size_t* rel_offset,
  * @param file_size size_t
  * @return uint8_t bool success value
  */
+static
 uint8_t checkFileSpace(size_t rel_offset,
                        size_t abs_offset,
                        size_t needed,
@@ -85,6 +39,32 @@ uint8_t checkFileSpace(size_t rel_offset,
 }
 
 /**
+ * Check space left in file, depending on offset and needed size.
+ * Forced 64-bit version
+ *
+ * @param rel_offset uint64_t
+ * @param abs_offset size_t
+ * @param needed uint64_t
+ * @param file_size size_t
+ * @return uint8_t bool success value
+ */
+static
+uint8_t checkFileSpace64(uint64_t rel_offset,
+                         size_t abs_offset,
+                         uint64_t needed,
+                         size_t file_size)
+{
+    // the narrowings to size_t must not lose bits on 32-bit builds
+    if ( rel_offset > (uint64_t)file_size
+      || needed > (uint64_t)file_size )
+    {
+        return 0;
+    }
+
+    return checkFileSpace((size_t)rel_offset, abs_offset, (size_t)needed, file_size);
+}
+
+/**
  * Check space left in large block, depending on offset and needed size.
  * If data.block_main is too small, read in new bytes starting form offset and adjust abs_file_offset and rel_offset.
  *
@@ -95,6 +75,7 @@ uint8_t checkFileSpace(size_t rel_offset,
  * @param file_name  const char*
  * @return uint8_t bool success value
  */
+static
 uint8_t checkLargeBlockSpace(size_t* rel_offset,
                              size_t* abs_offset,
                              size_t needed,
@@ -105,7 +86,7 @@ uint8_t checkLargeBlockSpace(size_t* rel_offset,
     if ( needed > BLOCKSIZE_LARGE )
     {
         header_error("ERROR: more bytes needed (0x%zx) than BLOCKSIZE_LARGE (0x%x)!\n", needed, BLOCKSIZE_LARGE);
-        return false;
+        return 0;
     }
     if ( *rel_offset + needed > BLOCKSIZE_LARGE )
     {
@@ -113,7 +94,7 @@ uint8_t checkLargeBlockSpace(size_t* rel_offset,
         r_size = readFile(fp, *abs_offset, BLOCKSIZE_LARGE, block_l);
         if ( r_size == 0 )
         {
-            return false;
+            return 0;
         }
         if ( needed > r_size )
         {
@@ -122,45 +103,46 @@ uint8_t checkLargeBlockSpace(size_t* rel_offset,
         }
         *rel_offset = 0;
     }
-    return true;
-}
-
-/**
- * Check space left in standard block, depending on offset and needed size.
- * If data.block_sub is too small, read in new bytes starting form offset and adjust abs_file_offset.
- *
- * @param rel_offset size_t*
- * @param abs_offset size_t*
- * @param needed uint16_t
- * @param block_s unsigned char[BLOCKSIZE_SMALL]
- * @param file_name const char*
- * @return uint8_t bool success value
- */
-uint8_t checkStandardBlockSpace(size_t* rel_offset,
-                                size_t* abs_offset,
-                                size_t needed,
-                                unsigned char* block_s,
-                                FILE* fp)
-{
-    size_t r_size = 0;
-    if ( *rel_offset + needed > BLOCKSIZE_SMALL )
-    {
-        *abs_offset += *rel_offset;
-//      r_size = readCustomBlock(file_name, *abs_offset, BLOCKSIZE_SMALL, block_s);
-        r_size = readFile(fp, *abs_offset, BLOCKSIZE_SMALL, block_s);
-        if ( r_size == 0 )
-        {
-//          prog_error("ERROR: 1 reading block failed.\n");
-            return 0;
-        }
-        if ( needed > r_size )
-        {
-//          prog_error("ERROR: needed bounds out of file size.\n");
-            return 0;
-        }
-        *rel_offset = 0;
-    }
     return 1;
 }
+
+// /**
+//  * Check space left in standard block, depending on offset and needed size.
+//  * If data.block_sub is too small, read in new bytes starting form offset and adjust abs_file_offset.
+//  *
+//  * @param rel_offset size_t*
+//  * @param abs_offset size_t*
+//  * @param needed uint16_t
+//  * @param block_s unsigned char[BLOCKSIZE_SMALL]
+//  * @param file_name const char*
+//  * @return uint8_t bool success value
+//  */
+// static
+// uint8_t checkStandardBlockSpace(size_t* rel_offset,
+//                                 size_t* abs_offset,
+//                                 size_t needed,
+//                                 unsigned char* block_s,
+//                                 FILE* fp)
+// {
+//     size_t r_size = 0;
+//     if ( *rel_offset + needed > BLOCKSIZE_SMALL )
+//     {
+//         *abs_offset += *rel_offset;
+// //      r_size = readCustomBlock(file_name, *abs_offset, BLOCKSIZE_SMALL, block_s);
+//         r_size = readFile(fp, *abs_offset, BLOCKSIZE_SMALL, block_s);
+//         if ( r_size == 0 )
+//         {
+// //          prog_error("ERROR: 1 reading block failed.\n");
+//             return 0;
+//         }
+//         if ( needed > r_size )
+//         {
+// //          prog_error("ERROR: needed bounds out of file size.\n");
+//             return 0;
+//         }
+//         *rel_offset = 0;
+//     }
+//     return 1;
+// }
 
 #endif
