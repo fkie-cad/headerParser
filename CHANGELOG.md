@@ -10,10 +10,24 @@
   https://github.com/fkie-cad/headerParser/issues/2
 - Fixing issue #3: export bitmap only partially zeroed, unnamed ordinals randomly skipped  
   https://github.com/fkie-cad/headerParser/issues/3
-- Bounding the export function table against the file size before allocating the handled bitmap.
-- rva2fo over/underflow fixes
+- `PE_Rva2Foa()` computes the section range in 64 bit. The old `uint32_t` sum could wrap
+  and make a section near the 4 GiB boundary unmatchable, so valid RVAs resolved as
+  "not found".
+- New `PE_Rva2FoaA()`: 
+  converts and applies `start_file_offset` while preserving the `RVA_2_FOA_NOT_FOUND` sentinel.
+- New `PE_Va2FoaA()`: 
+  converts a VA to a file offset, rejecting a VA below `ImageBase` (subtraction underflowed) and an RVA that does not fit in 32 bit (cast truncated silently).
+- Export table: 
+  the `AddressOfFunctions`/`AddressOfNames`/`AddressOfNameOrdinals` lookups are checked, 
+  and name/function lookups compare against `RVA_2_FOA_NOT_FOUND` instead of `0`.
+- Export table: 
+  when the name arrays do not resolve, 
+  all functions are listed by ordinal instead of the table being dropped.
+- DEX and PE export: 
+  a table that does not fit the file is skipped, 
+  not treated as a fatal error, so the rest of the file is still parsed.
+- `readFileA()` takes the file size and refuses an allocation larger than the file.
 
 ## v1.15.18 - 2026/12/07
 - Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.  
   https://github.com/fkie-cad/headerParser/issues/1
-  

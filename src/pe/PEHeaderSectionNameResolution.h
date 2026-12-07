@@ -185,7 +185,7 @@ int PE_loadStringTable(PECoffFileHeader* coff_header,
     ptr_to_string_table += start_file_offset;
     //end_of_string_table += start_file_offset;
 
-    size = readFileA(fp, ptr_to_string_table, st->size, &st->data);
+    size = readFileA(fp, ptr_to_string_table, st->size, file_size, &st->data);
     if ( !size )
     {
         prog_error("Read String Table failed.\n");

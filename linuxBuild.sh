@@ -9,6 +9,7 @@ DP_FLAG_DEBUG=1
 DP_FLAG_ERROR=2
 
 BUILD_FLAG_STATIC=1
+BUILD_FLAG_SYNTAX_CHECK=2
 
 MODE_DEBUG=1
 MODE_RELEASE=2
@@ -66,14 +67,14 @@ function buildTarget() {
     local build_flags=$5
     local ep=0
 
-    if [[ $verbose == 1 ]]; 
+    if (( $verbose >= 1 )) 
     then
         echo "buildTarget()"
-        echo   "target="$target
-        echo   "dir="$dir
-        echo   "build_mode="$build_mode
-        echo   "dp="$dp
-        echo   "build_flags="$build_flags
+        echo "  target="$target
+        echo "  dir="$dir
+        echo "  build_mode="$build_mode
+        echo "  dp="$dp
+        echo "  build_flags="$build_flags
     fi
 
     if ! mkdir -p ${dir}; then
@@ -98,6 +99,10 @@ function buildTarget() {
     if (( $((build_flags & $BUILD_FLAG_STATIC)) == $BUILD_FLAG_STATIC )); then
         flags="${flags} -static"
     fi
+    
+    if (( $((build_flags & $BUILD_FLAG_SYNTAX_CHECK)) == $BUILD_FLAG_SYNTAX_CHECK )); then
+        flags="-fsyntax-only ${flags}"
+    fi
 
     local dpf=
     if (( $dp > 0 )); then
@@ -114,7 +119,7 @@ function buildTarget() {
     local app_src="src/headerParser.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c"
     local sh_src="src/headerParserLib.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c"
     
-    if [[ $verbose == 1 ]]; 
+    if (( $verbose >= 2 )) 
     then
         flags="--verbose $flags"
     fi
@@ -149,7 +154,7 @@ function buildTarget() {
 }
 
 function printUsage() {
-    echo "Usage: $0 [${pos_targets}] [-d|-r] [-h]"
+    echo "Usage: $0 [${pos_targets}] [-d|-r] [-s] [-v|-vx] [-h]"
     echo "Default: $0 [-app -r]"
     return 0;
 }
@@ -161,11 +166,13 @@ function printHelp() {
     echo "  * -app: build headerParser application"
     echo "  * -sh: build headerParser as a shared library"
     echo "  * -st: build headerParser as a static library"
+    echo "  * -cln Clean up build dir"
+    echo "  * -del Delete all files in build dir"
     echo "-d Build in debug mode"
     echo "-r Build in release mode"
     echo "-s Build statically linked binary"
-    echo "-c Clean up build dir"
-    echo "-x Delete all files in build dir"
+    echo "-v Verbose."
+    echo "-vx Verbose + gcc verbosity."
     echo "-h Print this."
     return 0;
 }
@@ -200,6 +207,10 @@ while (("$#")); do
             build_flags=$((build_flags | $BUILD_FLAG_STATIC))
             shift 1
             ;;
+        -sc | --syntax-check)
+            build_flags=$((build_flags | $BUILD_FLAG_SYNTAX_CHECK))
+            shift 1
+            ;;
         -sh | --shared-library)
             target=$((target | $BUILD_TARGET_SH))
             shift 1
@@ -210,6 +221,10 @@ while (("$#")); do
             ;;
         -v | --verbose)
             verbose=1
+            shift 1
+            ;;
+        -vx | --verbose-x)
+            verbose=2
             shift 1
             ;;
         -x | --delete)
@@ -248,7 +263,7 @@ if (( $target == 0 )); then
     target=$BUILD_TARGET_APP
 fi
 
-if (( $verbose == 1 )); 
+if (( $verbose >= 1 ))
 then
     echo "target: "${target}
     echo "  clean: "$(( (target & BUILD_TARGET_CLN) > 0 ))
@@ -277,6 +292,11 @@ fi
 if (( $target > $BUILD_TARGET_DEL )); 
 then
     buildTarget ${target} ${build_dir} ${build_mode} ${debug_print} ${build_flags}
+fi
+
+if (( $verbose >= 1 ))
+then
+    echo exiting with code $?
 fi
 
 exit $?

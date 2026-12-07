@@ -739,8 +739,7 @@ int Elf_readSectionByNameType(
     }
     
     sht_entry.sh_offset += start_file_offset;
-
-    *section_size = (uint32_t)readFileA(fp, (size_t)sht_entry.sh_offset, (size_t)sht_entry.sh_size, section);
+    *section_size = (uint32_t)readFileA(fp, (size_t)sht_entry.sh_offset, (size_t)sht_entry.sh_size, file_size, section);
     if ( *section_size == 0)
         return -6;
 
@@ -1012,7 +1011,7 @@ uint32_t Elf_readSectionById(uint8_t** section,
     
     sh_offset += start_file_offset;
 
-    size = readFileA(fp, (size_t)sh_offset, (size_t)sh_size, section);
+    size = readFileA(fp, (size_t)sh_offset, (size_t)sh_size, file_size, section);
 
     return (uint32_t)size;
 }
@@ -1195,7 +1194,7 @@ CodeRegionData Elf_fillCodeRegion(const Elf64SectionHeader* sh, const char* s_na
 //
 //	uint8_t* section = NULL;
 //	uint32_t size = readCharArrayFile(file_name, &section, sh->sh_offset, section_end_offset);
-//	uint32_t size = readFileA(file_name, sh->sh_offset, section_end_offset, &section);
+//	uint32_t size = readFileA(file_name, sh->sh_offset, section_end_offset, file_size, &section);
 //	if ( size )
 //	{
 //		char section_file_name[PATH_MAX+1] = {0};
