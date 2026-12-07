@@ -84,8 +84,9 @@ function buildTarget() {
         ep=1
     fi
     dp=$((dp & ~$DP_FLAG_ERROR))
-
-    local flags="-Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -fvisibility=hidden"
+    
+    local lang_std="-std=c17 -D_DEFAULT_SOURCE"
+    local flags="$lang_std -Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -fvisibility=hidden"
     flags="${flags} -Wall -pedantic -Wextra -Werror=return-type -Werror=overflow -Werror=format"
     flags="${flags} -Wno-unused-parameter"
     if (( ${build_mode} == $MODE_DEBUG )); then

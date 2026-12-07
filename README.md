@@ -63,7 +63,7 @@ $ ./linuxBuild.sh [-t app] [-m Release|Debug] [-h]
 manual
 ```bash
 $ mkdir build
-$ gcc -o build/headerParser -Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -Ofast src/headerParser.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c
+$ gcc -o build/headerParser -std=c17 -D_DEFAULT_SOURCE -Wl,-z,relro,-z,now -D_FILE_OFFSET_BITS=64 -Ofast src/headerParser.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c
 ```
 
 Use `clang` instead of `gcc` in Termux on Android.

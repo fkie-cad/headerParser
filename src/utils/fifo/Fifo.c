@@ -132,7 +132,7 @@ void Fifo_print(PFifo fifo)
 void FifoEntry_print(PFifoEntry e)
 {
     size_t i;
-    printf("{next: 0x%p, data: {size: 0x%zu, bytes: ", e->next, e->data.size);
+    printf("{next: %p, data: {size: 0x%zx, bytes: ", (void*)e->next, e->data.size);
     for (i = 0; i < e->data.size; i++)
         printf("%02x|", e->data.bytes[i]);
     printf("}");

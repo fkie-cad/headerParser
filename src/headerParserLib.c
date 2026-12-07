@@ -53,7 +53,7 @@ int getBasicInfoA(const char* file, size_t start, uint8_t force, HeaderData* hd)
     size_t n = 0;
     int s;
     GlobalParams gp;
-    int errsv;
+    // int errsv;
     PEParams pep;
     ElfParams elfp;
     DexParams dexp;
@@ -86,9 +86,9 @@ int getBasicInfoA(const char* file, size_t start, uint8_t force, HeaderData* hd)
     //debug_info("start_file_offset: 0x%zx\n", gp.file.start_offset);
     //debug_info("file_name: %s\n", file_name);
 
-    errno = 0;
+    // errno = 0;
     gp.file.handle = fopen(file_name, "rb");
-    errsv = errno;
+    // errsv = errno;
     if ( gp.file.handle == NULL)
     {
 //        printf("ERROR (0x%x): Could not open file: \"%s\"\n", errsv, gp.file_name);
@@ -166,7 +166,7 @@ int getPEHeaderDataA(const char* file, size_t start, PEHeaderData* pehd)
     HeaderData* hd = NULL;
     size_t n = 0;
     int s = 0;
-    int errsv = 0;
+    // int errsv = 0;
     GlobalParams gp;
     PEParams pep;
     char file_name[PATH_MAX];
@@ -200,9 +200,9 @@ int getPEHeaderDataA(const char* file, size_t start, PEHeaderData* pehd)
     //debug_info("start_file_offset: 0x%lx\n", gp.file.start_offset);
     //debug_info("file_name: %s\n", file_name);
 
-    errno = 0;
+    // errno = 0;
     gp.file.handle = fopen(file_name, "rb");
-    errsv = errno;
+    // errsv = errno;
     if ( gp.file.handle == NULL)
     {
 //        printf("ERROR (0x%x): Could not open file: \"%s\"\n", errsv, gp.file_name);
