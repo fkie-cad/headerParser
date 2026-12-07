@@ -5,10 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef bool
-#define bool int
-#define true 1
-#define false 0
+#ifndef __cplusplus
+#include <stdbool.h>
 #endif
 
 /**

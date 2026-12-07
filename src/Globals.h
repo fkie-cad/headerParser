@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <limits.h>
+#ifndef __cplusplus
+#include <stdbool.h>
+#endif
 
 #include "HeaderData.h"
 
@@ -51,15 +54,6 @@ typedef unsigned long long ull;
 #define max(_a_, _b_) (( (_a_) > (_b_) ) ? (_a_) : (_b_) )
 #endif
 
-
-#ifdef _WIN32
-    #ifndef __cplusplus
-        typedef uint8_t bool;
-        #define true 1
-        #define false 0
-    #endif
-#endif
-    
 
 
 #define MAX_SIZE_OF_SECTION_NAME (128)
