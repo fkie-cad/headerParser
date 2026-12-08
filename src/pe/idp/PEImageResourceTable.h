@@ -6,6 +6,11 @@
 
 #define PE_MAX_RES_DIR_LEVEL (0x20)
 
+// A well formed resource tree stores every directory entry in 8 disjoint bytes of the resource data directory, 
+// so the total number of entries is bound by its size. 
+// Cycles and inflated entry counts are not, hence the cap.
+#define PE_MIN_RES_ENTRY_BUDGET (0x1000)
+
 typedef struct PeResDirFrame {
     size_t offset;                  // file offset of the next entry to parse
     uint32_t next;                  // index of the next entry in this directory
@@ -46,7 +51,8 @@ int PE_iterateImageResourceDirectory(
     FILE* fp,
     uint8_t* block_s,
     SVAS* svas,
-    uint16_t nr_of_sections
+    uint16_t nr_of_sections,
+    size_t entry_budget
 );
 
 int PE_parseResourceDirectoryEntry(
@@ -103,6 +109,8 @@ void PE_parseImageResourceTable(PE64OptHeader* oh,
     PE_IMAGE_RESOURCE_DIRECTORY rd;
     size_t table_fo;
     int s;
+    size_t entry_budget;
+    PEDataDirectory* dte;
     
     if ( oh->NumberOfRvaAndSizes <= IMG_DIR_ENTRY_RESOURCE )
     {
@@ -110,6 +118,11 @@ void PE_parseImageResourceTable(PE64OptHeader* oh,
         return;
     }
 
+    dte = &oh->DataDirectory[IMG_DIR_ENTRY_RESOURCE];
+    entry_budget = dte->Size / PE_RESOURCE_ENTRY_SIZE;
+    if ( entry_budget < PE_MIN_RES_ENTRY_BUDGET )
+        entry_budget = PE_MIN_RES_ENTRY_BUDGET;
+    
     table_fo = PE_getDataDirectoryEntryFileOffset(oh->DataDirectory, IMG_DIR_ENTRY_RESOURCE, nr_of_sections, "Resource", svas);
     if ( table_fo == RVA_2_FOA_NOT_FOUND )
     {
@@ -128,8 +141,20 @@ void PE_parseImageResourceTable(PE64OptHeader* oh,
 
     PE_printImageResourceDirectory(&rd, table_fo, 0);
 
-    PE_iterateImageResourceDirectory(table_fo + PE_RESOURCE_DIRECTORY_SIZE, table_fo, rd.NumberOfNamedEntries,
-                                    rd.NumberOfIdEntries, 0, start_file_offset, file_size, fp, block_s, svas, nr_of_sections);
+    PE_iterateImageResourceDirectory(
+        table_fo + PE_RESOURCE_DIRECTORY_SIZE, 
+        table_fo, 
+        rd.NumberOfNamedEntries,
+        rd.NumberOfIdEntries, 
+        0, 
+        start_file_offset, 
+        file_size, 
+        fp, 
+        block_s, 
+        svas, 
+        nr_of_sections,
+        entry_budget
+    );
 }
 
 int PE_fillImageResourceDirectory(PE_IMAGE_RESOURCE_DIRECTORY* rd,
@@ -179,7 +204,8 @@ int PE_iterateImageResourceDirectory(
     FILE* fp,
     uint8_t* block_s,
     SVAS* svas,
-    uint16_t nr_of_sections
+    uint16_t nr_of_sections,
+    size_t entry_budget
 )
 {
     Fifo stack;
@@ -237,7 +263,14 @@ int PE_iterateImageResourceDirectory(
             id = (uint16_t)(act->next - act->nr_of_named_entries);
             n = act->nr_of_id_entries;
         }
-
+     
+        if ( entry_budget == 0 )
+        {
+            header_error("ERROR: Maximum number of resource directory entries reached!\n");
+            break;
+        }
+        entry_budget--;
+     
         has_child = 0;
         s = PE_parseResourceDirectoryEntry(id, act->offset, table_fo, n, act->level,
                                            start_file_offset, file_size, fp, block_s,

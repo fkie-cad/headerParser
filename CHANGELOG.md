@@ -6,6 +6,7 @@
 - Fixing `PE_Rva2Foa()` returned `RVA_2_FOA_NOT_FOUND` to 32-bit casting issues, 
   leading to out-of-bounds offsets being used.
 - Fixing doubled PE start offset in the PE thunk data file bounds check.
+- Fixing issue4: PE resource table runing for hours
 
 ## v1.15.19 - 2026/12/07
 - Fixing possible 32-bit overflows in ELF header parsing.
