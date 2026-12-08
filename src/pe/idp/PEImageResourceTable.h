@@ -1,11 +1,20 @@
 #ifndef HEADER_PARSER_PE_IMAGE_RESOURCE_TABLE_H
 #define HEADER_PARSER_PE_IMAGE_RESOURCE_TABLE_H
 
+#include <stdint.h>
 
 
 #define PE_MAX_RES_DIR_LEVEL (0x20)
 
+typedef struct PeResDirFrame {
+    size_t offset;                  // file offset of the next entry to parse
+    uint32_t next;                  // index of the next entry in this directory
+    uint16_t nr_of_named_entries;
+    uint16_t nr_of_id_entries;
+    uint16_t level;
+ } PeResDirFrame, *PPeResDirFrame;
 
+ 
 
 void PE_parseImageResourceTable(
     PE64OptHeader* oh,
@@ -26,7 +35,7 @@ int PE_fillImageResourceDirectory(
     uint8_t* block_s
 );
 
-int PE_recurseImageResourceDirectory(
+int PE_iterateImageResourceDirectory(
     size_t offset,
     size_t table_fo,
     uint16_t nr_of_named_entries,
@@ -51,11 +60,11 @@ int PE_parseResourceDirectoryEntry(
     FILE* fp,
     uint8_t* block_s,
     SVAS* svas,
-    uint16_t nr_of_sections
+    uint16_t nr_of_sections,
+    PPeResDirFrame child, // out
+    int* has_child // out
 );
 
-//int PE_iterateImageResourceDirectory(size_t offset,size_t table_fo,uint16_t nr_of_named_entries,uint16_t nr_of_id_entries,uint16_t level,size_t start_file_offset,size_t file_size,FILE* fp,uint8_t* block_s);
-//int PE_parseResourceDirectoryEntryI(uint16_t id,size_t offset,size_t table_fo,uint16_t nr_of_entries,uint16_t level,size_t start_file_offset,size_t file_size,FILE* fp,uint8_t* block_s, PFifo fifo);
 int PE_fillImageResourceDirectoryEntry(
     PE_IMAGE_RESOURCE_DIRECTORY_ENTRY* re,
     size_t offset,
@@ -119,7 +128,7 @@ void PE_parseImageResourceTable(PE64OptHeader* oh,
 
     PE_printImageResourceDirectory(&rd, table_fo, 0);
 
-    PE_recurseImageResourceDirectory(table_fo + PE_RESOURCE_DIRECTORY_SIZE, table_fo, rd.NumberOfNamedEntries,
+    PE_iterateImageResourceDirectory(table_fo + PE_RESOURCE_DIRECTORY_SIZE, table_fo, rd.NumberOfNamedEntries,
                                     rd.NumberOfIdEntries, 0, start_file_offset, file_size, fp, block_s, svas, nr_of_sections);
 }
 
@@ -159,7 +168,7 @@ int PE_fillImageResourceDirectory(PE_IMAGE_RESOURCE_DIRECTORY* rd,
     return 0;
 }
 
-int PE_recurseImageResourceDirectory(
+int PE_iterateImageResourceDirectory(
     size_t offset,
     size_t table_fo,
     uint16_t nr_of_named_entries,
@@ -173,50 +182,103 @@ int PE_recurseImageResourceDirectory(
     uint16_t nr_of_sections
 )
 {
-    uint16_t i;
+    Fifo stack;
+    PeResDirFrame frame;
+    PeResDirFrame child;
+    PPeResDirFrame act;
+    PFifoEntryData act_e;
+    uint32_t nr_of_entries;
+    uint16_t id;
+    uint16_t n;
+    int has_child;
     int s;
 
-    if ( level >= PE_MAX_RES_DIR_LEVEL )
-    {
-        header_error("ERROR: Maximum resource directory level reached!\n");
+    Fifo_init(&stack);
+
+    frame.offset = offset;
+    frame.next = 0;
+    frame.nr_of_named_entries = nr_of_named_entries;
+    frame.nr_of_id_entries = nr_of_id_entries;
+    frame.level = level;
+
+    if ( Fifo_push_front(&stack, &frame, sizeof(frame)) == 0 )
         return -1;
-    }
-    debug_info("offset: 0x%zx\n", offset);
-    debug_info("table_fo: 0x%zx\n", table_fo);
-    debug_info("file_size: 0x%zx\n", file_size);
-    debug_info("level: 0x%x\n", level);
 
-    PE_printImageResourceDirectoryEntryHeader(0, nr_of_named_entries, level);
-    for ( i = 0; i < nr_of_named_entries; i++)
+    while ( !Fifo_empty(&stack) )
     {
-        s = PE_parseResourceDirectoryEntry(i, offset, table_fo, nr_of_named_entries, level, start_file_offset, file_size, fp, block_s, svas, nr_of_sections);
-        // break on error or try next ??
-        if ( s != 0 )
-            break;
-        
-        debug_info("offset: 0x%zx\n", offset);
-        offset += PE_RESOURCE_ENTRY_SIZE;
-        if ( offset > file_size )
+        act_e = Fifo_front(&stack);
+        act = (PPeResDirFrame)act_e->bytes;
+
+        debug_info("offset: 0x%zx\n", act->offset);
+        debug_info("level: 0x%x\n", act->level);
+
+        // the two headers are emitted where the recursion emitted them:
+        // before the first named entry and before the first id entry
+        if ( act->next == 0 )
+            PE_printImageResourceDirectoryEntryHeader(0, act->nr_of_named_entries, act->level);
+        if ( act->next == act->nr_of_named_entries )
+            PE_printImageResourceDirectoryEntryHeader(1, act->nr_of_id_entries, act->level);
+
+        nr_of_entries = (uint32_t)act->nr_of_named_entries + act->nr_of_id_entries;
+
+        if ( act->next >= nr_of_entries )
         {
-            return -2;
+            Fifo_pop_front(&stack);
+            continue;
+        }
+
+        if ( act->next < act->nr_of_named_entries )
+        {
+            id = (uint16_t)act->next;
+            n = act->nr_of_named_entries;
+        }
+        else
+        {
+            id = (uint16_t)(act->next - act->nr_of_named_entries);
+            n = act->nr_of_id_entries;
+        }
+
+        has_child = 0;
+        s = PE_parseResourceDirectoryEntry(id, act->offset, table_fo, n, act->level,
+                                           start_file_offset, file_size, fp, block_s,
+                                           svas, nr_of_sections, &child, &has_child);
+        if ( s != 0 )
+        {
+            // the recursion broke out of the current loop only,
+            // so skip to the id entries, or finish this directory
+            if ( act->next < act->nr_of_named_entries )
+                act->next = act->nr_of_named_entries;
+            else
+                act->next = nr_of_entries;
+            continue;
+        }
+
+        // advance before pushing: the push changes the stack front,
+        // act stays valid but is no longer the top
+        act->next++;
+        act->offset += PE_RESOURCE_ENTRY_SIZE;
+        
+        if ( act->offset > file_size )
+        {
+            // the recursion returned -2/-3 here, abandoning this directory
+            act->next = nr_of_entries + 1;
+        }
+        
+        if ( has_child )
+        {
+            if ( child.level >= PE_MAX_RES_DIR_LEVEL )
+            {
+                header_error("ERROR: Maximum resource directory level reached!\n");
+            }
+            else if ( Fifo_push_front(&stack, &child, sizeof(child)) == 0 )
+            {
+                Fifo_clear(&stack);
+                return -1;
+            }
         }
     }
 
-    PE_printImageResourceDirectoryEntryHeader(1, nr_of_id_entries, level);
-    for ( i = 0; i < nr_of_id_entries; i++)
-    {
-        s = PE_parseResourceDirectoryEntry(i, offset, table_fo, nr_of_id_entries, level, start_file_offset, file_size, fp, block_s, svas, nr_of_sections);
-        // break on error or try next ??
-        if ( s != 0 )
-            break;
-        
-        debug_info("offset: 0x%zx\n", offset);
-        offset += PE_RESOURCE_ENTRY_SIZE;
-        if ( offset > file_size )
-        {
-            return -3;
-        }
-    }
+    Fifo_clear(&stack);
 
     return 0;
 }
@@ -233,7 +295,9 @@ int PE_parseResourceDirectoryEntry(
     FILE* fp,
     uint8_t* block_s,
     SVAS* svas,
-    uint16_t nr_of_sections
+    uint16_t nr_of_sections,
+    PPeResDirFrame child,
+    int* has_child
 )
 {
     PE_IMAGE_RESOURCE_DIRECTORY rd;
@@ -243,6 +307,7 @@ int PE_parseResourceDirectoryEntry(
     int s;
     size_t dir_offset = 0;
     uint32_t fotd;
+    *has_child = 0;
     
     s = PE_fillImageResourceDirectoryEntry(&re, offset, table_fo, start_file_offset, file_size, fp, block_s);
     if ( s != 0 ) 
@@ -264,17 +329,20 @@ int PE_parseResourceDirectoryEntry(
             return -2;
         PE_printImageResourceDirectory(&rd, dir_offset, level+1);
 
-        dir_offset = (size_t)dir_offset + PE_RESOURCE_DIRECTORY_SIZE;
+        dir_offset = dir_offset + PE_RESOURCE_DIRECTORY_SIZE;
         if ( dir_offset > file_size )
         {
             header_error("ERROR: next dir offset (0x%zx) beyond file size (0x%zx)!\n", dir_offset, file_size);
             return ERROR_DATA_BEYOND_FILE_SIZE;
         }
 
-        s = PE_recurseImageResourceDirectory(dir_offset, table_fo, rd.NumberOfNamedEntries,
-                                        rd.NumberOfIdEntries, level + 1, start_file_offset, file_size, fp, block_s, svas, nr_of_sections);
-        if ( s != 0 )
-            return s;
+        child->offset = dir_offset;
+        child->next = 0;
+        child->nr_of_named_entries = rd.NumberOfNamedEntries;
+        child->nr_of_id_entries = rd.NumberOfIdEntries;
+        child->level = (uint16_t)(level + 1);
+        
+        *has_child = 1;
     }
     else
     {
@@ -348,126 +416,5 @@ int PE_fillImageResourceDataEntry(PE_IMAGE_RESOURCE_DATA_ENTRY* de,
 
     return 0;
 }
-
-//typedef struct RdiData
-//{
-//    size_t offset;
-//    uint16_t NumberOfNamedEntries;
-//    uint16_t NumberOfIdEntries;
-//    uint16_t level;
-//} RdiData, *PRdiData;
-//
-//int PE_iterateImageResourceDirectory(size_t offset,
-//                                     size_t table_fo,
-//                                     uint16_t
-//                                     nr_of_named_entries,
-//                                     uint16_t nr_of_id_entries,
-//                                     uint16_t level,
-//                                     size_t start_file_offset,
-//                                     size_t file_size,
-//                                     FILE* fp,
-//                                     uint8_t* block_s)
-//{
-//    uint16_t i;
-//    int s;
-//    Fifo fifo;
-//    RdiData rdid;
-//    PRdiData act;
-//    PFifoEntryData act_e;
-//
-//    Fifo_init(&fifo);
-//
-//    rdid.offset = (size_t)offset;
-//    rdid.NumberOfNamedEntries = nr_of_named_entries;
-//    rdid.NumberOfIdEntries = nr_of_id_entries;
-//    rdid.level = level;
-//
-//    Fifo_push(&fifo, &rdid, sizeof(RdiData));
-//
-//    while ( !Fifo_empty(&fifo) )
-//    {
-//        act_e = Fifo_front(&fifo);
-//        act = (PRdiData)act_e->bytes;
-//
-//        offset = act->offset;
-//        nr_of_named_entries = act->NumberOfNamedEntries;
-//        nr_of_id_entries = act->NumberOfIdEntries;
-//        level = act->level;
-//
-//        PE_printImageResourceDirectoryEntryHeader(0, nr_of_named_entries, level);
-//        for ( i = 0; i < nr_of_named_entries; i++ )
-//        {
-//            s = PE_parseResourceDirectoryEntryI(i, offset, table_fo, nr_of_named_entries, level, start_file_offset,
-//                                                file_size, fp, block_s, &fifo);
-//            if ( s != 0 )
-//                continue;
-//
-//            offset += PE_RESOURCE_ENTRY_SIZE;
-//        }
-//
-//        PE_printImageResourceDirectoryEntryHeader(1, nr_of_id_entries, level);
-//        for ( i = 0; i < nr_of_id_entries; i++ )
-//        {
-//            s = PE_parseResourceDirectoryEntryI(i, offset, table_fo, nr_of_id_entries, level, start_file_offset,
-//                                                file_size, fp, block_s, &fifo);
-//            if ( s != 0 )
-//                continue;
-//
-//            offset += PE_RESOURCE_ENTRY_SIZE;
-//        }
-//
-//        Fifo_pop_front(&fifo);
-//    }
-//
-//    return 0;
-//}
-//
-//int PE_parseResourceDirectoryEntryI(uint16_t id,
-//                                   size_t offset,
-//                                   size_t table_fo,
-//                                   uint16_t nr_of_entries,
-//                                   uint16_t level,
-//                                   size_t start_file_offset,
-//                                   size_t file_size,
-//                                   FILE* fp,
-//                                   uint8_t* block_s,
-//                                   PFifo fifo)
-//{
-//    PE_IMAGE_RESOURCE_DIRECTORY rd;
-//    PE_IMAGE_RESOURCE_DIRECTORY_ENTRY re;
-//    PE_IMAGE_RESOURCE_DATA_ENTRY de;
-//    RdiData rdid;
-//
-//    int s;
-//    uint32_t dir_offset = 0;
-//
-//    PE_fillImageResourceDirectoryEntry(&re, offset, table_fo, start_file_offset, file_size, fp, block_s);
-//    PE_printImageResourceDirectoryEntry(&re, table_fo, offset, level, id, nr_of_entries, start_file_offset, file_size, fp, block_s);
-//
-//    dir_offset = table_fo + re.OFFSET_UNION.DATA_STRUCT.OffsetToDirectory;
-//
-//    if ( re.OFFSET_UNION.DATA_STRUCT.DataIsDirectory )
-//    {
-//        s = PE_fillImageResourceDirectory(&rd, dir_offset, start_file_offset, file_size, fp, block_s);
-//        if ( s != 0 )
-//            return 1;
-//        PE_printImageResourceDirectory(&rd, dir_offset, level+1);
-////        PE_recurseImageResourceDirectory((size_t)dir_offset + PE_RESOURCE_DIRECTORY_SIZE, table_fo, rd.NumberOfNamedEntries,
-////                                         rd.NumberOfIdEntries, level + 1, start_file_offset, file_size, fp, block_s);
-//        rdid.offset = (size_t)dir_offset + PE_RESOURCE_DIRECTORY_SIZE;
-//        rdid.NumberOfNamedEntries = rd.NumberOfNamedEntries;
-//        rdid.NumberOfIdEntries = rd.NumberOfIdEntries;
-//        rdid.level = level + 1;
-//
-//        Fifo_push(fifo, &rdid, sizeof(RdiData));
-//    }
-//    else
-//    {
-//        PE_fillImageResourceDataEntry(&de, dir_offset, start_file_offset, file_size, fp, block_s);
-//        PE_printImageResourceDataEntry(&de, dir_offset, level);
-//    }
-//
-//    return 0;
-//}
 
 #endif

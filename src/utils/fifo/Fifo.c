@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <stdio.h>
+#include <stddef.h>
 
 #include "Fifo.h"
 
@@ -14,8 +15,8 @@ bool Fifo_init(PFifo fifo)
     fifo->front = NULL;
     fifo->head = NULL;
     fifo->size = 0;
-    fifo->entry_header_size = 2 * sizeof(size_t);
-
+    fifo->entry_header_size = offsetof(FifoEntry, data.bytes);
+    
     return true;
 }
 
@@ -72,6 +73,31 @@ size_t Fifo_push(PFifo fifo, const void* data, size_t data_size)
     }
     
     fifo->head = entry;
+    fifo->size++;
+
+    return fifo->size;
+}
+
+size_t Fifo_push_front(PFifo fifo, const void* data, size_t data_size)
+{
+    errno = 0;
+    PFifoEntry entry = (PFifoEntry)malloc(fifo->entry_header_size + data_size);
+    int errsv = errno;
+    if ( !entry )
+    {
+        printf("ERROR (0x%x): malloc failed\n", errsv);
+        return 0;
+    }
+    memset(entry, 0, fifo->entry_header_size + data_size);
+    memcpy(entry->data.bytes, data, data_size);
+
+    entry->data.size = data_size;
+    entry->next = fifo->front;
+
+    fifo->front = entry;
+    if ( fifo->size == 0 )
+        fifo->head = entry;
+
     fifo->size++;
 
     return fifo->size;

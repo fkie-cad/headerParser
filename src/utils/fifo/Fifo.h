@@ -11,7 +11,7 @@
 
 /**
  * FIFO
- * vs 1.0.0
+ * vs 1.1.0
  */
 
 //#define FIFO_ENTRY_HEADER_SIZE_32 (12)
@@ -67,7 +67,22 @@ bool Fifo_destroy(PFifo fifo);
  * @param data void*
  * @param size size_t size of the data
  */
-size_t Fifo_push(PFifo fifo, const void* data, size_t data_size);
+ size_t Fifo_push(PFifo fifo, const void* data, size_t data_size);
+
+/**
+ * Push data to front of Fifo.
+ * Together with Fifo_front() and Fifo_pop_front() 
+ * this makes the Fifo usable as a LIFO/stack.
+ * 
+ * @param fifo PFofo the fifo
+ * @param data void*
+ * @param size size_t size of the data
+ */
+size_t Fifo_push_front(
+    PFifo fifo, 
+    const void* data, 
+    size_t data_size
+);
 
 /**
  * Check if Fifo is empty.

@@ -1,5 +1,9 @@
 # Change log
 
+## v1.15.20 - 2026/12/08
+- Refactoring of PE resource directory parsing to iterative while loop.
+  Previously, recursive calls were used.
+
 ## v1.15.19 - 2026/12/07
 - Fixing possible 32-bit overflows in ELF header parsing.
 - Refactoring
@@ -30,7 +34,7 @@
 - Bounding the DEX string table: 
   the data offset of each string id item is checked against the file.
 - Allocating and terminating DEX strings at the number of bytes actually read.
-  
+
 ## v1.15.18 - 2026/12/07
 - Fixing Issue #1: Integer overflow in checkFileSpace() lets out-of-file offsets/sizes pass the bounds check.  
   https://github.com/fkie-cad/headerParser/issues/1

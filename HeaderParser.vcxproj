@@ -148,6 +148,7 @@
   <ItemGroup>
     <ClCompile Include="src\pe\PEHeader.c" />
     <ClCompile Include="src\pe\PEHeaderOffsets.c" />
+    <ClCompile Include="src\utils\fifo\Fifo.c" />
   </ItemGroup>
   
   <ItemGroup Condition="'$(ConfigurationType)'=='Application'">
