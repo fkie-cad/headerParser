@@ -172,7 +172,7 @@ int PE_parseImageBaseRelocationTable(PE64OptHeader* oh,
             debug_info("    - Offset: 0x%x (0x%x)\n", (entry.Data.Value & 0x0FFF), entry.Data.Offset);
             entry_ptr_value = 0;
             entry_ptr_size = 0;
-            if ( va_fo )
+            if ( va_fo && va_fo != RVA_2_FOA_NOT_FOUND )
             {
                 switch ( entry.Data.Type )
                 {
@@ -201,7 +201,7 @@ int PE_parseImageBaseRelocationTable(PE64OptHeader* oh,
                         break;
                 }
                 entry_ptr_fo = start_file_offset + va_fo + entry.Data.Offset;
-                if ( entry_ptr_fo + entry_ptr_size < file_size )
+                if ( checkFileSpace(va_fo + entry.Data.Offset, start_file_offset, entry_ptr_size, file_size) )
                     readFile(fp, entry_ptr_fo, entry_ptr_size, (uint8_t*)&entry_ptr_value);
                 debug_info("   - entry_ptr_value: %p\n", (void*)entry_ptr_value);
             }

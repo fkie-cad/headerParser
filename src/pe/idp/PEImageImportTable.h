@@ -119,9 +119,9 @@ void PE_parseImageImportTable(PE64OptHeader* oh,
     while ( !isMemZero(&id, sizeof(id)) && r_size < vsize )
     {
         dll_name = NULL;
-        name_offset = PE_Rva2Foa(id.Name, svas, nr_of_sections);
-        name_offset += start_file_offset;
-        if ( !checkFileSpace(0, name_offset, 1, file_size) )
+        name_offset = PE_Rva2FoaA(id.Name, start_file_offset, svas, nr_of_sections);
+        if ( name_offset == RVA_2_FOA_NOT_FOUND
+          || !checkFileSpace(0, name_offset, 1, file_size) )
         {
             header_error("ERROR: name_offset beyond file bounds!\n");
             break;
@@ -138,15 +138,19 @@ void PE_parseImageImportTable(PE64OptHeader* oh,
         if ( extended )
         {
             if ( id.OriginalFirstThunk != 0 )
-                thunk_data_offset = PE_Rva2Foa(id.OriginalFirstThunk, svas, nr_of_sections);
+                thunk_data_offset = PE_Rva2FoaA(id.OriginalFirstThunk, start_file_offset, svas, nr_of_sections);
             else
-                thunk_data_offset = PE_Rva2Foa(id.FirstThunk, svas, nr_of_sections);
+                thunk_data_offset = PE_Rva2FoaA(id.FirstThunk, start_file_offset, svas, nr_of_sections);
 
-            if ( thunk_data_offset > 0 )
-                thunk_data_offset += start_file_offset;
-
-            PE_printHintFunctionHeader((id.TimeDateStamp == (uint32_t)-1));
-            PE_iterateThunkData(nr_of_sections, svas, bitness, start_file_offset, file_size, fp, block_s, thunk_data_offset);
+            if ( thunk_data_offset == RVA_2_FOA_NOT_FOUND )
+            {
+                header_error("ERROR: thunk data offset not in any section!\n");
+            }
+            else
+            {
+                PE_printHintFunctionHeader((id.TimeDateStamp == (uint32_t)-1));
+                PE_iterateThunkData(nr_of_sections, svas, bitness, start_file_offset, file_size, fp, block_s, thunk_data_offset);
+            }
         }
 
         offset += PE_IMPORT_DESCRIPTOR_SIZE;
@@ -236,13 +240,12 @@ int PE_iterateThunkData(uint16_t nr_of_sections,
 
         if ( !(thunk_data.Ordinal & flag) )
         {
-            fo = PE_Rva2Foa((uint32_t)thunk_data.AddressOfData, svas, nr_of_sections); // INT => AddressOfData, IAT => Function
-            if ( fo == 0 )
+            fo = PE_Rva2FoaA((uint32_t)thunk_data.AddressOfData, start_file_offset, svas, nr_of_sections);
+            if ( fo == RVA_2_FOA_NOT_FOUND )
             {
                 header_error("ERROR: Thunk data file offset not valid!\n");
                 return -2;
             }
-            fo += start_file_offset;
 
             s = PE_fillImportByName(&import_by_name, fo, fp, block_s);
             if ( s != 0 )

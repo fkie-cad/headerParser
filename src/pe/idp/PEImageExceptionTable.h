@@ -97,13 +97,13 @@ int PE_parseImageExceptionTable(
 
         //PE_printExceptionTableEntry(&entry, entry_id, start_file_offset);
         debug_info(" - entry_id: 0x%x\n", entry_id);
-        fo = PE_Rva2Foa(entry.BeginAddress, svas, nr_of_sections);
+        fo = PE_Rva2FoaA(entry.BeginAddress, start_file_offset, svas, nr_of_sections);
         debug_info("   - BeginAddress.va: 0x%x\n", entry.BeginAddress);
         debug_info("   - BeginAddress.fo: 0x%zx\n", fo);
-        fo = PE_Rva2Foa(entry.EndAddress, svas, nr_of_sections);
+        fo = PE_Rva2FoaA(entry.EndAddress, start_file_offset, svas, nr_of_sections);
         debug_info("   - EndAddress.va: 0x%x\n", entry.EndAddress);
         debug_info("   - EndAddress.fo: 0x%zx\n", fo);
-        fo = PE_Rva2Foa(entry.UnwindInformation, svas, nr_of_sections);
+        fo = PE_Rva2FoaA(entry.UnwindInformation, start_file_offset, svas, nr_of_sections);
         debug_info("   - UnwindInformation.va: 0x%x\n", entry.UnwindInformation);
         debug_info("   - UnwindInformation.fo: 0x%zx\n", fo);
 

@@ -94,10 +94,10 @@ void PE_parseImageDelayImportTable(
     while ( !isMemZero(&did, sizeof(did)) && r_size < vsize )
     {
         dll_name = NULL;
-        name_offset = PE_Rva2Foa(did.DllNameRVA, svas, nr_of_sections);
-        if ( !checkFileSpace(0, name_offset, 1, file_size) )
+        name_offset = PE_Rva2FoaA(did.DllNameRVA, start_file_offset, svas, nr_of_sections);
+        if ( name_offset == RVA_2_FOA_NOT_FOUND
+          || !checkFileSpace(0, name_offset, 1, file_size) )
             break;
-        name_offset += start_file_offset;
 
         size = readFile(fp, name_offset, BLOCKSIZE_SMALL, block_s);
         if ( size > 0 )
@@ -111,15 +111,19 @@ void PE_parseImageDelayImportTable(
         if ( extended )
         {
             if ( did.ImportNameTableRVA != 0 )
-                thunk_data_offset = PE_Rva2Foa(did.ImportNameTableRVA, svas, nr_of_sections);
+                thunk_data_offset = PE_Rva2FoaA(did.ImportNameTableRVA, start_file_offset, svas, nr_of_sections);
             else
-                thunk_data_offset = PE_Rva2Foa(did.ImportAddressTableRVA, svas, nr_of_sections);
+                thunk_data_offset = PE_Rva2FoaA(did.ImportAddressTableRVA, start_file_offset, svas, nr_of_sections);
 
-            if ( thunk_data_offset > 0 )
-                thunk_data_offset += start_file_offset;
-
-            PE_printHintFunctionHeader((did.TimeDateStamp == (uint32_t)-1));
-            PE_iterateThunkData(nr_of_sections, svas, bitness, start_file_offset, file_size, fp, block_s, thunk_data_offset);
+            if ( thunk_data_offset == RVA_2_FOA_NOT_FOUND )
+            {
+                header_error("ERROR: thunk data offset not in any section!\n");
+            }
+            else
+            {
+                PE_printHintFunctionHeader((did.TimeDateStamp == (uint32_t)-1));
+                PE_iterateThunkData(nr_of_sections, svas, bitness, start_file_offset, file_size, fp, block_s, thunk_data_offset);
+            }
         }
 
         offset += PE_DELAY_IMPORT_DESCRIPTOR_SIZE;

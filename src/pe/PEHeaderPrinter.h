@@ -811,7 +811,7 @@ void PE_printImageResourceDirectoryEntry(
 
 void PE_printImageResourceDataEntry(
     const PE_IMAGE_RESOURCE_DATA_ENTRY* de, 
-    uint32_t fotd, 
+    size_t fotd, 
     size_t offset, 
     uint16_t level
 )
@@ -820,11 +820,12 @@ void PE_printImageResourceDataEntry(
     fillSpaces(spaces, MAX_SPACES, level);
     
     printf("%s  - ResourceDataEntry%s:\n", spaces, fillOffset(0, offset, 0));
-    //printf("%s    - OffsetToData rva: 0x%x, fo: 0x%x\n", spaces, de->OffsetToData, fotd);
-    //printf("%s    - OffsetToData: 0x%x (rva), 0x%x (fo)\n", spaces, de->OffsetToData, fotd);
     printf("%s    - OffsetToData\n", spaces);
     printf("%s        rva: 0x%x\n", spaces, de->OffsetToData);
-    printf("%s         fo: 0x%x\n", spaces, fotd);
+    if ( fotd == RVA_2_FOA_NOT_FOUND )
+        printf("%s         fo: (none)\n", spaces);
+    else
+        printf("%s         fo: 0x%zx\n", spaces, fotd);
     printf("%s    - Size: 0x%x\n", spaces, de->Size);
     printf("%s    - CodePage: 0x%x\n", spaces, de->CodePage);
     printf("%s    - Reserved: 0x%x\n", spaces, de->Reserved);

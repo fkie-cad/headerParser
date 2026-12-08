@@ -258,12 +258,6 @@ int PE_iterateImageResourceDirectory(
         act->next++;
         act->offset += PE_RESOURCE_ENTRY_SIZE;
         
-        if ( act->offset > file_size )
-        {
-            // the recursion returned -2/-3 here, abandoning this directory
-            act->next = nr_of_entries + 1;
-        }
-        
         if ( has_child )
         {
             if ( child.level >= PE_MAX_RES_DIR_LEVEL )
@@ -306,7 +300,7 @@ int PE_parseResourceDirectoryEntry(
     
     int s;
     size_t dir_offset = 0;
-    uint32_t fotd;
+    size_t fotd;
     *has_child = 0;
     
     s = PE_fillImageResourceDirectoryEntry(&re, offset, table_fo, start_file_offset, file_size, fp, block_s);
@@ -349,8 +343,8 @@ int PE_parseResourceDirectoryEntry(
         s = PE_fillImageResourceDataEntry(&de, dir_offset, start_file_offset, file_size, fp, block_s);
         if ( s != 0 ) 
             return s;
-        fotd = (uint32_t)PE_Rva2Foa(de.OffsetToData, svas, nr_of_sections);
-        fotd += (uint32_t)start_file_offset;
+        
+        fotd = PE_Rva2FoaA(de.OffsetToData, start_file_offset, svas, nr_of_sections);
         PE_printImageResourceDataEntry(&de, fotd, dir_offset, level);
     }
     
