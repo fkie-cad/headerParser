@@ -1,6 +1,7 @@
 #ifndef HEADER_PARSER_PE_IMAGE_DEBUG_TABLE_H
 #define HEADER_PARSER_PE_IMAGE_DEBUG_TABLE_H
 
+#include "../PEImageDirectoryParserDecls.h"
 
 
 int PE_fillDebugTableEntry(

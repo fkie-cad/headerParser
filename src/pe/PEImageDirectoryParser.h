@@ -1,60 +1,12 @@
 #ifndef HEADER_PARSER_PE_IMAGE_DIRECTORY_PARSER_H
 #define HEADER_PARSER_PE_IMAGE_DIRECTORY_PARSER_H
 
-#include <stdint.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-
-
-#define RVA_2_FOA_NOT_FOUND ((size_t)-1)
-
-
-typedef struct LoadConfigTableOffsets {
-    size_t seh;
-    size_t fun;
-    size_t iat;
-    size_t jmp;
-    size_t ehc;
-} LoadConfigTableOffsets, *PLoadConfigTableOffsets;
+#include "PEImageDirectoryParserDecls.h"
 
 #include "../utils/fifo/Fifo.h"
 #include "../exp.h"
 #include "PEHeaderPrinter.h"
 #include "PEHeader.h"
-
-
-
-size_t PE_getDataDirectoryEntryFileOffset(
-    PEDataDirectory* data_directory,
-    enum ImageDirectoryEntries entry_id,
-    uint16_t nr_of_sections,
-    const char* label,
-    SVAS* svas
-);
-
-size_t PE_Rva2Foa(
-    uint32_t va, 
-    SVAS* svas, 
-    uint16_t svas_size
-);
-
-size_t PE_Rva2FoaA(
-    uint32_t va, 
-    size_t start_file_offset, 
-    SVAS* svas, 
-    uint16_t svas_size
-);
-
-size_t PE_Va2FoaA(
-    uint64_t va, 
-    uint64_t image_base, 
-    size_t start_file_offset, 
-    SVAS* svas, 
-    uint16_t svas_size
-);
-
-
 
 #include "idp/PEImageBaseRelocationTable.h"
 #include "idp/PEImageDebugTable.h"

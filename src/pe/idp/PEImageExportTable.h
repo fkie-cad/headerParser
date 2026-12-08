@@ -1,6 +1,7 @@
 #ifndef HEADER_PARSER_PE_IMAGE_EXPORT_TABLE_H
 #define HEADER_PARSER_PE_IMAGE_EXPORT_TABLE_H
 
+#include "../PEImageDirectoryParserDecls.h"
 
 
 void PE_parseImageExportTable(

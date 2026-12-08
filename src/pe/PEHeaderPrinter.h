@@ -16,6 +16,7 @@
 #include "PEMachineTypes.h"
 #include "PEWindowsSubsystem.h"
 #include "PECharacteristics.h"
+#include "PEImageDirectoryParserTypes.h"
 
 void PE_printImageDosHeader(PEImageDosHeader* idh, size_t start_file_offset);
 void PE_printCoffFileHeader(PECoffFileHeader* ch, size_t offset, size_t start_file_offset);

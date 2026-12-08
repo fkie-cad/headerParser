@@ -1,6 +1,7 @@
 #ifndef HEADER_PARSER_PE_IMAGE_DELAY_IMPORT_TABLE_H
 #define HEADER_PARSER_PE_IMAGE_DELAY_IMPORT_TABLE_H
 
+#include "../PEImageDirectoryParserDecls.h"
 
 
 void PE_parseImageDelayImportTable(

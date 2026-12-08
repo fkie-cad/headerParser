@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "../PEImageDirectoryParserDecls.h"
 
 #define PE_MAX_RES_DIR_LEVEL (0x20)
 
