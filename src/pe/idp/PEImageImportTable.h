@@ -31,7 +31,6 @@ int PE_fillThunkData(
     PEImageThunkData64* thunk_data,
     size_t offset,
     int bitness,
-    size_t start_file_offset,
     size_t file_size,
     FILE* fp
 );
@@ -227,7 +226,7 @@ int PE_iterateThunkData(uint16_t nr_of_sections,
 
     while ( 1 )
     {
-        s = PE_fillThunkData(&thunk_data, thunk_data_offset, bitness, start_file_offset, file_size, fp);
+        s = PE_fillThunkData(&thunk_data, thunk_data_offset, bitness, file_size, fp);
         if ( s != 0 )
         {
             header_error("ERROR (0x%x): PE_fillThunkData\n", s);
@@ -266,7 +265,6 @@ int PE_iterateThunkData(uint16_t nr_of_sections,
 int PE_fillThunkData(PEImageThunkData64* thunk_data,
                       size_t offset,
                       int bitness,
-                      size_t start_file_offset,
                       size_t file_size,
                       FILE* fp)
 {
@@ -276,7 +274,7 @@ int PE_fillThunkData(PEImageThunkData64* thunk_data,
 
     memset(thunk_data, 0, sizeof(PEImageThunkData64));
     
-    if ( !checkFileSpace(offset, start_file_offset, data_size, file_size) )
+    if ( !checkFileSpace(offset, 0, data_size, file_size) )
     {
         header_error("ERROR: Thunk data beyond file bounds!\n");
         return -1;
