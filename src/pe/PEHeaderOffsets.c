@@ -501,3 +501,17 @@ const struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS PeR2rPerfMapDbgHOffsets = {
     .Path = 24,
 };
 
+const struct _PE_IMAGE_COR20_HEADER_OFFSETS PeImageCor20HeaderOffsets = {
+    .cb = 0,
+    .MajorRuntimeVersion = 4,
+    .MinorRuntimeVersion = 6,
+    .MetaData = 8,
+    .Flags = 16,
+    .EntryPointToken = 20,
+    .Resources = 24,
+    .StrongNameSignature = 32,
+    .CodeManagerTable = 40,
+    .VTableFixups = 48,
+    .ExportAddressTableJumps = 56,
+    .ManagedNativeHeader = 64,
+};

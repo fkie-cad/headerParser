@@ -9,6 +9,7 @@
 #include "PEHeader.h"
 
 #include "idp/PEImageBaseRelocationTable.h"
+#include "idp/PEImageClrTable.h"
 #include "idp/PEImageDebugTable.h"
 #include "idp/PEImageExportTable.h"
 #include "idp/PEImageExceptionTable.h"
@@ -18,7 +19,6 @@
 #include "idp/PEImageLoadConfigTable.h"
 #include "idp/PEImageResourceTable.h"
 #include "idp/PEImageTLSTable.h"
-
 
 
 

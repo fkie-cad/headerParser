@@ -1415,6 +1415,58 @@ void PE_printR2rPerfMapDbgH(PPE_R2R_PERF_MAP_DBG_H e, const char* path, size_t s
     printf("       - Path%s: %s\n", fillOffset(PeR2rPerfMapDbgHOffsets.Path, 0, start_file_offset), path);
 }
 
+void PE_printClrFlags(uint32_t flags)
+{
+    if ( flags & PE_COMIMAGE_FLAGS_ILONLY ) printf("ILONLY ");
+    if ( flags & PE_COMIMAGE_FLAGS_32BITREQUIRED ) printf("32BITREQUIRED ");
+    if ( flags & PE_COMIMAGE_FLAGS_IL_LIBRARY ) printf("IL_LIBRARY ");
+    if ( flags & PE_COMIMAGE_FLAGS_STRONGNAMESIGNED ) printf("STRONGNAMESIGNED ");
+    if ( flags & PE_COMIMAGE_FLAGS_NATIVE_ENTRYPOINT ) printf("NATIVE_ENTRYPOINT ");
+    if ( flags & PE_COMIMAGE_FLAGS_TRACKDEBUGDATA ) printf("TRACKDEBUGDATA ");
+    if ( flags & PE_COMIMAGE_FLAGS_32BITPREFERRED ) printf("32BITPREFERRED ");
+}
+
+void PE_printClrDataDirectory(const char* label, PEDataDirectory* dd, uint8_t rel_offset, size_t table_fo)
+{
+    printf(" - %s%s: 0x%x | size: 0x%x\n",
+           label, fillOffset(rel_offset, 0, table_fo), dd->VirtualAddress, dd->Size);
+}
+
+void PE_printImageClrTable(PPE_IMAGE_COR20_HEADER cor, size_t table_fo, size_t meta_fo)
+{
+    struct _PE_IMAGE_COR20_HEADER_OFFSETS offsets = PeImageCor20HeaderOffsets;
+
+    printf("CLR Runtime Header:\n");
+    printf(" - cb%s: 0x%x\n", fillOffset(offsets.cb, 0, table_fo), cor->cb);
+    printf(" - RuntimeVersion%s: %u.%u\n", fillOffset(offsets.MajorRuntimeVersion, 0, table_fo),
+           cor->MajorRuntimeVersion, cor->MinorRuntimeVersion);
+
+    printf(" - MetaData%s: 0x%x", fillOffset(offsets.MetaData, 0, table_fo), cor->MetaData.VirtualAddress);
+    if ( meta_fo == RVA_2_FOA_NOT_FOUND )
+        printf(" (fo: not found)");
+    else
+        printf(" (fo: 0x%zx)", meta_fo);
+    printf(" | size: 0x%x\n", cor->MetaData.Size);
+
+    printf(" - Flags%s: 0x%x (", fillOffset(offsets.Flags, 0, table_fo), cor->Flags);
+    PE_printClrFlags(cor->Flags);
+    printf(")\n");
+
+    // the entry point is an rva only with a native entry point, a metadata token otherwise
+    if ( cor->Flags & PE_COMIMAGE_FLAGS_NATIVE_ENTRYPOINT )
+        printf(" - EntryPointRVA%s: 0x%x\n", fillOffset(offsets.EntryPointToken, 0, table_fo), cor->EntryPointRVA);
+    else
+        printf(" - EntryPointToken%s: 0x%x\n", fillOffset(offsets.EntryPointToken, 0, table_fo), cor->EntryPointToken);
+
+    PE_printClrDataDirectory("Resources", &cor->Resources, offsets.Resources, table_fo);
+    PE_printClrDataDirectory("StrongNameSignature", &cor->StrongNameSignature, offsets.StrongNameSignature, table_fo);
+    PE_printClrDataDirectory("CodeManagerTable", &cor->CodeManagerTable, offsets.CodeManagerTable, table_fo);
+    PE_printClrDataDirectory("VTableFixups", &cor->VTableFixups, offsets.VTableFixups, table_fo);
+    PE_printClrDataDirectory("ExportAddressTableJumps", &cor->ExportAddressTableJumps, offsets.ExportAddressTableJumps, table_fo);
+    PE_printClrDataDirectory("ManagedNativeHeader", &cor->ManagedNativeHeader, offsets.ManagedNativeHeader, table_fo);
+
+    printf("\n");
+}
 
 void PE_printImageDelayImportTableHeader(PeImageDelayLoadDescriptor* impd)
 {

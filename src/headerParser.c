@@ -222,6 +222,7 @@ void printHelp()
             "   * -cod: Directory to save found certificates in (Needs -crt).\n"
             "   * -rel: Print the Image Base Relocation Table (IMAGE_DIRECTORY_ENTRY_BASE_RELOC).\n"
             "   * -tls: Print the Image TLS Table (IMAGE_DIRECTORY_ENTRY_TLS).\n"
+            "   * -clr: Print CLR runtime header (IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR).\n"
             "   * -lcfg: Print the Image Load Config Table (IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG).\n"
             "   * -bimp: Print the Image Bound Import Table (IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT).\n"
             "   * -dimp: Print the Image Delay Import Table (IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT) dll names and info..\n"
@@ -367,6 +368,10 @@ int parseArgs(int argc, char** argv, PGlobalParams gp, PPEParams pep, PElfParams
         else if ( isArgOfType(arg, "-crt") )
         {
             pep->info_level |= INFO_LEVEL_PE_CRT;
+        }
+        else if ( isArgOfType(arg, "-clr") )
+        {
+            pep->info_level |= INFO_LEVEL_PE_CLR;
         }
         else if ( isArgOfType(arg, "-cod") )
         {

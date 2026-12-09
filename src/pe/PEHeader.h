@@ -154,6 +154,34 @@ enum ImageDirectoryEntries {
 #define IMAGE_DIRECTORY_ENTRY_NAMES_LN (0x10)
 extern const char* ImageDirectoryEntryNames[IMAGE_DIRECTORY_ENTRY_NAMES_LN];
 
+typedef struct _PE_IMAGE_COR20_HEADER {
+    uint32_t cb; // 00 size of the header, 0x48
+    uint16_t MajorRuntimeVersion; // 04
+    uint16_t MinorRuntimeVersion; // 06
+    PEDataDirectory MetaData; // 08
+    uint32_t Flags; // 10 see PE_COMIMAGE_FLAGS_*
+    union {
+        uint32_t EntryPointToken; // 14 if not NATIVE_ENTRYPOINT
+        uint32_t EntryPointRVA; // 14 if NATIVE_ENTRYPOINT
+    };
+    PEDataDirectory Resources; // 18
+    PEDataDirectory StrongNameSignature; // 20
+    PEDataDirectory CodeManagerTable; // 28
+    PEDataDirectory VTableFixups; // 30
+    PEDataDirectory ExportAddressTableJumps; // 38
+    PEDataDirectory ManagedNativeHeader; // 40
+} PE_IMAGE_COR20_HEADER, *PPE_IMAGE_COR20_HEADER; // 48
+
+#define PE_IMAGE_COR20_HEADER_SIZE (0x48)
+
+#define PE_COMIMAGE_FLAGS_ILONLY (0x00000001)
+#define PE_COMIMAGE_FLAGS_32BITREQUIRED (0x00000002)
+#define PE_COMIMAGE_FLAGS_IL_LIBRARY (0x00000004)
+#define PE_COMIMAGE_FLAGS_STRONGNAMESIGNED (0x00000008)
+#define PE_COMIMAGE_FLAGS_NATIVE_ENTRYPOINT (0x00000010)
+#define PE_COMIMAGE_FLAGS_TRACKDEBUGDATA (0x00010000)
+#define PE_COMIMAGE_FLAGS_32BITPREFERRED (0x00020000)
+    
 /**
  * 64 bit version of the PE Optional Header also known as IMAGE_OPTIONAL_HEADER64
  */

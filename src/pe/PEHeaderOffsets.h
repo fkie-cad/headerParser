@@ -472,4 +472,20 @@ struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS {
 };
 extern const struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS PeR2rPerfMapDbgHOffsets;
 
+struct _PE_IMAGE_COR20_HEADER_OFFSETS {
+    uint8_t cb;
+    uint8_t MajorRuntimeVersion;
+    uint8_t MinorRuntimeVersion;
+    uint8_t MetaData;
+    uint8_t Flags;
+    uint8_t EntryPointToken;
+    uint8_t Resources;
+    uint8_t StrongNameSignature;
+    uint8_t CodeManagerTable;
+    uint8_t VTableFixups;
+    uint8_t ExportAddressTableJumps;
+    uint8_t ManagedNativeHeader;
+};
+extern const struct _PE_IMAGE_COR20_HEADER_OFFSETS PeImageCor20HeaderOffsets;
+
 #endif

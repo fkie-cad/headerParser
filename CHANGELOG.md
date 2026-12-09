@@ -8,6 +8,8 @@
 - PE debug table: added missing msvc types:
   `VC_FEATURE`, `POGO`, `EX_DLLCHARACTERISTICS`, `REPRO`, `ILTCG`.
 - PE debug table: added .Net types.
+- Linux file path expanding for non existing files.
+- Parsing CLR runtime header.
 
 ## v1.15.20 - 2026/12/08
 - Refactoring of PE resource directory parsing to iterative while loop.

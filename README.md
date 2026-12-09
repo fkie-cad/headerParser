@@ -126,6 +126,7 @@ Options:
    * -exc: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION).
    * -excx: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION) with unwind info (x64 only).
    * -tls: Print the Image TLS Table (IMAGE_DIRECTORY_ENTRY_TLS).
+   * -clr: Print CLR runtime header (IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR).
    * -lcfg: Print the Image Load Config Table (IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG)
    * -bimp: Print the Image Bound Import Table (IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT).
    * -dimp: Print the Image Delay Import Table (IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT) dll names and info.

@@ -334,7 +334,10 @@ int parsePEHeader(
 
         if (pep->info_level & INFO_LEVEL_PE_TLS )
             PE_parseImageTLSTable(opt_header, coff_header->NumberOfSections, pehd->svas, hd->h_bitness, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_main, gp->data.block_sub);
-    
+        
+        if ( pep->info_level & INFO_LEVEL_PE_CLR )  
+            PE_parseImageClrTable(opt_header, coff_header->NumberOfSections, pehd->svas, gp->file.start_offset, gp->file.size, gp->file.handle, gp->data.block_sub);
+        
         if (pep->info_level & INFO_LEVEL_PE_LCFG )
             PE_parseImageLoadConfigTable(opt_header, coff_header->NumberOfSections, pehd->svas, hd->h_bitness, gp->file.start_offset,
                                           &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_sub);
