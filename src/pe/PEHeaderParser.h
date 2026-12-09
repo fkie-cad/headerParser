@@ -889,25 +889,27 @@ int PE_checkSectionHeader(const PEImageSectionHeader* sh,
 //    debug_info("PE_checkSectionHeader()\n");
     uint32_t error_code = 0;
     uint32_t section_size = PE_calculateSectionSize(sh);
-
-    if ( !hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_UNINITIALIZED_DATA
-                                          & PESectionCharacteristics.IMAGE_SCN_MEM_READ
-                                          & PESectionCharacteristics.IMAGE_SCN_MEM_WRITE) )
+    uint64_t section_offset = (uint64_t)start_file_offset + sh->PointerToRawData;
+    uint64_t section_end = section_offset + section_size;
+    
+    if ( !hasFlag32(sh->Characteristics, ( PESectionCharacteristics.IMAGE_SCN_CNT_UNINITIALIZED_DATA
+                                         | PESectionCharacteristics.IMAGE_SCN_MEM_READ
+                                         | PESectionCharacteristics.IMAGE_SCN_MEM_WRITE ) ) )
     {
-//        debug_info("!(U & R & W): \n");
+//        debug_info("!(U | R | W): \n");
         if ( sh->PointerToRawData == 0 )
         {
             error_code |= 0x1;
         }
-        if ( start_file_offset + section_size == 0 )
+        if ( section_size == 0 )
         {
             error_code |= 0x2;
         }
-        if ( start_file_offset + section_size > file_size )
+        if ( section_offset > file_size )
         {
             error_code |= 0x4;
         }
-        if ( start_file_offset + sh->PointerToRawData + section_size > file_size )
+        if ( section_end > file_size )
         {
             error_code |= 0x8;
         }
@@ -921,10 +923,11 @@ int PE_checkSectionHeader(const PEImageSectionHeader* sh,
         if ( error_code & 0x2 )
             header_info(" - section_size is 0\n");
         if ( error_code & 0x4 )
-            header_info(" - section_size (%u) is > file_size (%zu)\n", section_size, file_size);
-        if ( error_code & 0x8 )
-            header_info(" - PointerToRawData (%u) + section_size (%u) = (%u) is > file_size (%zu)\n",
-                     sh->PointerToRawData,section_size,sh->PointerToRawData+section_size, file_size);
+            header_info(" - start_file_offset (%zu) + PointerToRawData (%u) = (%llu) is > file_size (%zu)\n",
+                     start_file_offset, sh->PointerToRawData, (ull)section_offset, file_size);
+        if ( ( error_code & 0x8 ) && !( error_code & 0x4 ) )
+            header_info(" - start_file_offset (%zu) + PointerToRawData (%u) + section_size (%u) = (%llu) is > file_size (%zu)\n",
+                     start_file_offset, sh->PointerToRawData, section_size, (ull)section_end, file_size);
     }
 
     return error_code == 0;
