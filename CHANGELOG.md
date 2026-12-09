@@ -1,5 +1,8 @@
 # Change log
 
+## v1.16.0 - 2026/12/09
+- PE exception table parsing.
+
 ## v1.15.20 - 2026/12/08
 - Refactoring of PE resource directory parsing to iterative while loop.
   Previously, recursive calls were used.

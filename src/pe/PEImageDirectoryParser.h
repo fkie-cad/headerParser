@@ -11,6 +11,7 @@
 #include "idp/PEImageBaseRelocationTable.h"
 #include "idp/PEImageDebugTable.h"
 #include "idp/PEImageExportTable.h"
+#include "idp/PEImageExceptionTable.h"
 #include "idp/PEImageImportTable.h"
 #include "idp/PEImageDelayImportTable.h"
 #include "idp/PEImageBoundImportTable.h"

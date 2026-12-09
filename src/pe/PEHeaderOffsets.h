@@ -402,6 +402,16 @@ struct _PE_IMAGE_EXCEPTION_TABLE_ENTRY_OFFSETS {
 };
 extern const struct _PE_IMAGE_EXCEPTION_TABLE_ENTRY_OFFSETS PeImageExceptionTableEntryOffsets;
 
+struct _PE_UNWIND_INFO_OFFSETS {
+    uint8_t VersionFlags;
+    uint8_t SizeOfProlog;
+    uint8_t CountOfCodes;
+    uint8_t FrameRegisterOffset;
+    uint8_t UnwindCode;
+};
+extern const struct _PE_UNWIND_INFO_OFFSETS PeUnwindInfoOffsets;
+
+
 
 
 

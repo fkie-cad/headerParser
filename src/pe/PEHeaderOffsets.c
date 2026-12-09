@@ -424,6 +424,14 @@ const struct _PE_IMAGE_EXCEPTION_TABLE_ENTRY_OFFSETS PeImageExceptionTableEntryO
     .PrologEndAddress = 16,
 };
 
+const struct _PE_UNWIND_INFO_OFFSETS PeUnwindInfoOffsets = {
+    .VersionFlags = 0,
+    .SizeOfProlog = 1,
+    .CountOfCodes = 2,
+    .FrameRegisterOffset = 3,
+    .UnwindCode = 4,
+};
+
 
 
 

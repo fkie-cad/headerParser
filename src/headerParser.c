@@ -37,8 +37,8 @@ const char* FORCE_PE_STR = "pe";
 //#define DILLER
 
 #define BIN_NAME "headerParser"
-#define BIN_VS "1.15.20"
-#define BIN_DATE "08.12.2026"
+#define BIN_VS "1.16.0"
+#define BIN_DATE "09.12.2026"
 
 #define LIN_PARAM_IDENTIFIER ('-')
 #define WIN_PARAM_IDENTIFIER ('/')
@@ -215,7 +215,8 @@ void printHelp()
             "   * -res: Print the Image Resource Table (IMAGE_DIRECTORY_ENTRY_RESOURCE).\n"
             "   * -dbg: Print the Debug Table (IMAGE_DIRECTORY_ENTRY_DEBUG).\n"
             "   * -dbgx: Print the Debug Table (IMAGE_DIRECTORY_ENTRY_DEBUG) (a bit more) extended.\n"
-            //"   * -exc: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION).\n"
+            "   * -exc: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION).\n"
+            "   * -excx: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION) with unwind info (x64 only).\n"
             "   * -crt: Print the Image Certificate Table (IMAGE_DIRECTORY_ENTRY_CERTIFICATE).\n"
             "   * -cod: Directory to save found certificates in (Needs -crt).\n"
             "   * -rel: Print the Image Base Relocation Table (IMAGE_DIRECTORY_ENTRY_BASE_RELOC).\n"
@@ -346,10 +347,14 @@ int parseArgs(int argc, char** argv, PGlobalParams gp, PPEParams pep, PElfParams
         {
             pep->info_level |= INFO_LEVEL_PE_DBG | INFO_LEVEL_PE_DBG_EX;
         }
-        //else if (isArgOfType(arg, "-exc"))
-        //{
-        //    pep->info_level |= INFO_LEVEL_PE_EXC;
-        //}
+        else if (isArgOfType(arg, "-exc"))
+        {
+            pep->info_level |= INFO_LEVEL_PE_EXC;
+        }
+        else if (isArgOfType(arg, "-excx"))
+        {
+            pep->info_level |= INFO_LEVEL_PE_EXC | INFO_LEVEL_PE_EXC_EX;
+        }
         else if (isArgOfType(arg, "-tls"))
         {
             pep->info_level |= INFO_LEVEL_PE_TLS;

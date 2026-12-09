@@ -788,6 +788,14 @@ typedef struct _PE_IMAGE_EXCEPTION_TABLE_ENTRY {
 #define PE_IMAGE_ARM_EXCEPTION_TABLE_ENTRY_SIZE (2*sizeof(uint32_t))
 #define PE_IMAGE_X64_EXCEPTION_TABLE_ENTRY_SIZE (3*sizeof(uint32_t))
 
+typedef enum PE_EXCEPTION_TABLE_TYPE {
+    PE_EXCEPTION_TABLE_TYPE_UNKNOWN = 0,
+    PE_EXCEPTION_TABLE_TYPE_MIPS32,  // 5 dwords
+    PE_EXCEPTION_TABLE_TYPE_ARM_CE,  // 2 dwords, packed bit field
+    PE_EXCEPTION_TABLE_TYPE_ARM_NT,  // 2 dwords, ARMNT/ARM64: BeginAddress + UnwindData
+    PE_EXCEPTION_TABLE_TYPE_X64      // 3 dwords
+} PE_EXCEPTION_TABLE_TYPE;
+
 //For 32-bit MIPS images, function table entries have the following format:
 //Offset	Size	Field	Description
 //0 4 Begin Address - The VA of the corresponding function.
@@ -844,21 +852,25 @@ typedef struct _PE_UNWIND_INFO {
     uint8_t CountOfCodes;
     uint8_t FrameRegister  : 4;
     uint8_t FrameOffset    : 4;
-    PE_UNWIND_CODE UnwindCode[1];
+    PE_UNWIND_CODE UnwindCode[1]; // variable length: CountOfCodes slots, padded to an even count
+    // following members do not lie at a fixed offset
+    // offset = PE_UNWIND_INFO_HEADER_SIZE + ((CountOfCodes+1)&~1) * PE_UNWIND_CODE_SIZE
     union {
         //
-        // If (Flags & UNW_FLAG_EHANDLER)
+        // If (Flags & (UNW_FLAG_EHANDLER|UNW_FLAG_UHANDLER))
         //
-        uint32_t ExceptionHandler;
+        uint32_t ExceptionHandler; // rva of the handler
         //
         // Else if (Flags & UNW_FLAG_CHAININFO)
+        // a full exception table entry {BeginAddress:uint32_t, EndAddress:uint32_t, UnwindInformation:uint32_t}:
         //
         uint32_t FunctionEntry;
     };
     //
-    // If (Flags & UNW_FLAG_EHANDLER)
-    //
-    uint32_t ExceptionData; // an offset to a pointer to a SCOPE_TABLE
+    // If (Flags & (UNW_FLAG_EHANDLER|UNW_FLAG_UHANDLER)):
+    // handler specific data, directly following the handler rva.
+    // For __C_specific_handler this is an inlined SCOPE_TABLE, not a pointer
+    uint32_t ExceptionData;
 } PE_UNWIND_INFO, *PPE_UNWIND_INFO;
 
 typedef struct _PPE_SCOPE_TABLE {
@@ -872,6 +884,23 @@ typedef struct _PPE_SCOPE_TABLE {
      } ScopeRecord[1];
  } PPE_SCOPE_TABLE, *PPPE_SCOPE_TABLE;
 
+
+#define PE_UNWIND_INFO_HEADER_SIZE (4)
+#define PE_UNWIND_CODE_SIZE (2)
+#define PE_UNWIND_INFO_MAX_CHAIN_DEPTH (32)
+
+// UNWIND_CODE.UnwindOp
+#define UWOP_PUSH_NONVOL (0)
+#define UWOP_ALLOC_LARGE (1)
+#define UWOP_ALLOC_SMALL (2)
+#define UWOP_SET_FPREG (3)
+#define UWOP_SAVE_NONVOL (4)
+#define UWOP_SAVE_NONVOL_FAR (5)
+#define UWOP_EPILOG (6)
+#define UWOP_SPARE_CODE (7)
+#define UWOP_SAVE_XMM128 (8)
+#define UWOP_SAVE_XMM128_FAR (9)
+#define UWOP_PUSH_MACHFRAME (10)
 
 
 

@@ -323,9 +323,9 @@ int parsePEHeader(
         if ( pep->info_level & INFO_LEVEL_PE_DBG )
             PE_parseImageDebugTable(opt_header, coff_header->NumberOfSections, pehd->svas, hd->h_bitness, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_main, gp->data.block_sub, pep->info_level & INFO_LEVEL_PE_DBG_EX);
 
-        //if ( pep->info_level & INFO_LEVEL_PE_EXC )
-            //PE_parseImageExceptionTable(opt_header, coff_header->NumberOfSections, pehd->svas, hd->h_bitness, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_main, gp->data.block_sub);
-
+        if ( pep->info_level & INFO_LEVEL_PE_EXC )
+            PE_parseImageExceptionTable(opt_header, coff_header->NumberOfSections, pehd->svas, coff_header->Machine, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_main, gp->data.block_sub, pep->info_level & INFO_LEVEL_PE_EXC_EX);
+        
         if (pep->info_level & INFO_LEVEL_PE_REL )
             PE_parseImageBaseRelocationTable(opt_header, coff_header->NumberOfSections, pehd->svas, hd->h_bitness, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, gp->file.handle, gp->data.block_main, gp->data.block_sub);
 

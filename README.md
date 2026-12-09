@@ -43,8 +43,8 @@ Compiles and runs under
 
 
 ## VERSION
-1.15.20  
-Last changed: 08.12.2026  
+1.16.0  
+Last changed: 09.12.2026  
 
 ## REQUIREMENTS
 - Linux
@@ -123,6 +123,8 @@ Options:
    * -rel: Print the Image Base Relocation Table (IMAGE_DIRECTORY_ENTRY_BASE_RELOC).
    * -dbg: Print the Debug Table (IMAGE_DIRECTORY_ENTRY_DEBUG).
    * -dbgx: Print the Debug Table (IMAGE_DIRECTORY_ENTRY_DEBUG) extended.
+   * -exc: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION).
+   * -excx: Print the Exception Table (IMAGE_DIRECTORY_ENTRY_EXCEPTION) with unwind info (x64 only).
    * -tls: Print the Image TLS Table (IMAGE_DIRECTORY_ENTRY_TLS).
    * -lcfg: Print the Image Load Config Table (IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG)
    * -bimp: Print the Image Bound Import Table (IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT).

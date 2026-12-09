@@ -1051,6 +1051,185 @@ void PE_printDebugTableEntry(PE_DEBUG_TABLE_ENTRY* e, uint32_t i, uint32_t nr_of
     printf("   - PointerToRawData%s: 0x%x\n", fillOffset(PeImageDebugTableEntryOffsets.PointerToRawData, 0, file_offset), e->PointerToRawData);
 }
 
+void PE_printExceptionTableHeader(uint32_t nr_of_entries)
+{
+    printf("Exception Table: %u entries\n", nr_of_entries);
+}
+
+static void PE_printFoa(const char* label, uint32_t rva, size_t fo)
+{
+    if ( fo == RVA_2_FOA_NOT_FOUND )
+        printf("   - %s: 0x%x (fo: not found)\n", label, rva);
+    else
+        printf("   - %s: 0x%x (fo: 0x%zx)\n", label, rva, fo);
+}
+
+void PE_printExceptionTableEntry(PE_IMAGE_EXCEPTION_TABLE_ENTRY* e,
+                                 PE_EXCEPTION_TABLE_TYPE type,
+                                 uint32_t i,
+                                 uint32_t nr_of_entries,
+                                 size_t file_offset,
+                                 size_t begin_fo,
+                                 size_t end_fo,
+                                 size_t unwind_fo)
+{
+    printf(" - Entry %u / %u%s:\n", i, nr_of_entries,
+           fillOffset(0, 0, file_offset));
+    PE_printFoa("BeginAddress", e->BeginAddress, begin_fo);
+
+    switch ( type )
+    {
+        case PE_EXCEPTION_TABLE_TYPE_MIPS32:
+            PE_printFoa("EndAddress", e->EndAddress, end_fo);
+            PE_printFoa("ExceptionHandler", e->ExceptionHandler, unwind_fo);
+            printf("   - HandlerData: 0x%x\n", e->HandlerData);
+            printf("   - PrologEndAddress: 0x%x\n", e->PrologEndAddress);
+            break;
+
+        case PE_EXCEPTION_TABLE_TYPE_ARM_CE:
+            printf("   - PrologLength: 0x%x\n", e->PrologLength);
+            printf("   - FunctionLength: 0x%x\n", e->FunctionLength);
+            printf("   - BitFlag32: %u\n", e->BitFlag32);
+            printf("   - ExceptionFlag: %u\n", e->ExceptionFlag);
+            break;
+
+        case PE_EXCEPTION_TABLE_TYPE_ARM_NT:
+            // low bits != => packed unwind data, else rva into .xdata
+            if ( (e->Flags & 0x3) != 0 )
+                printf("   - UnwindData (packed): 0x%x\n", e->Flags);
+            else
+                PE_printFoa("UnwindData", e->Flags, end_fo);
+            break;
+
+        default:
+            PE_printFoa("EndAddress", e->EndAddress, end_fo);
+            PE_printFoa("UnwindInformation", e->UnwindInformation, unwind_fo);
+            break;
+    }
+}
+
+const char* PE_getUnwindOpString(uint8_t op)
+{
+    switch ( op )
+    {
+        case UWOP_PUSH_NONVOL: return "PUSH_NONVOL";
+        case UWOP_ALLOC_LARGE: return "ALLOC_LARGE";
+        case UWOP_ALLOC_SMALL: return "ALLOC_SMALL";
+        case UWOP_SET_FPREG: return "SET_FPREG";
+        case UWOP_SAVE_NONVOL: return "SAVE_NONVOL";
+        case UWOP_SAVE_NONVOL_FAR: return "SAVE_NONVOL_FAR";
+        case UWOP_EPILOG: return "EPILOG";
+        case UWOP_SPARE_CODE: return "SPARE_CODE";
+        case UWOP_SAVE_XMM128: return "SAVE_XMM128";
+        case UWOP_SAVE_XMM128_FAR: return "SAVE_XMM128_FAR";
+        case UWOP_PUSH_MACHFRAME: return "PUSH_MACHFRAME";
+        default: return "UNKNOWN";
+    }
+}
+
+const char* PE_getUnwindRegString(uint8_t reg)
+{
+    static const char* regs[16] = {
+        "RAX", "RCX", "RDX", "RBX", "RSP", "RBP", "RSI", "RDI",
+        "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15"
+    };
+    return regs[reg & 0xF];
+}
+
+void PE_printUnwindInfoFlags(uint8_t flags)
+{
+    if ( flags == UNW_FLAG_NHANDLER )
+    {
+        printf("NHANDLER");
+        return;
+    }
+    if ( flags & UNW_FLAG_EHANDLER ) printf("EHANDLER ");
+    if ( flags & UNW_FLAG_UHANDLER ) printf("UHANDLER ");
+    if ( flags & UNW_FLAG_CHAININFO ) printf("CHAININFO ");
+}
+
+void PE_printUnwindInfo(PE_UNWIND_INFO* ui, uint32_t depth, size_t file_offset)
+{
+    if ( depth == 0 )
+        printf("   - UnwindInfo%s:\n", fillOffset(0, 0, file_offset));
+    else
+        printf("   - UnwindInfo (chained %u)%s:\n", depth, fillOffset(0, 0, file_offset));
+
+    printf("     - Version: %u\n", ui->Version);
+    printf("     - Flags: 0x%x (", ui->Flags);
+    PE_printUnwindInfoFlags(ui->Flags);
+    printf(")\n");
+    printf("     - SizeOfProlog: 0x%x\n", ui->SizeOfProlog);
+    printf("     - CountOfCodes: %u (slots)\n", ui->CountOfCodes);
+    if ( ui->FrameRegister != 0 )
+        printf("     - FrameRegister: %s, FrameOffset: 0x%x\n",
+               PE_getUnwindRegString(ui->FrameRegister), (uint32_t)ui->FrameOffset * 16);
+}
+
+void PE_printUnwindCode(uint8_t code_id,
+                        uint8_t slot,
+                        uint8_t slots,
+                        uint8_t count,
+                        PE_UNWIND_CODE* uc,
+                        uint32_t value,
+                        PE_UNWIND_INFO* ui)
+{
+    if ( slots > 1 )
+        printf("     - Code %u (slots %u-%u / %u): offset 0x%02x | %s (%u)",
+               code_id, slot, slot + slots - 1, count, uc->CodeOffset,
+               PE_getUnwindOpString(uc->UnwindOp), uc->UnwindOp);
+    else
+        printf("     - Code %u (slot %u / %u): offset 0x%02x | %s (%u)",
+               code_id, slot, count, uc->CodeOffset,
+               PE_getUnwindOpString(uc->UnwindOp), uc->UnwindOp);
+
+    switch ( uc->UnwindOp )
+    {
+        case UWOP_PUSH_NONVOL:
+            printf(" | %s", PE_getUnwindRegString(uc->OpInfo));
+            break;
+        case UWOP_ALLOC_SMALL:
+        case UWOP_ALLOC_LARGE:
+            printf(" | size: 0x%x", value);
+            break;
+        case UWOP_SET_FPREG:
+            printf(" | %s = RSP + 0x%x", PE_getUnwindRegString(ui->FrameRegister), (uint32_t)ui->FrameOffset * 16);
+            break;
+        case UWOP_SAVE_NONVOL:
+        case UWOP_SAVE_NONVOL_FAR:
+        case UWOP_SAVE_XMM128:
+        case UWOP_SAVE_XMM128_FAR:
+            printf(" | %s @ 0x%x", PE_getUnwindRegString(uc->OpInfo), value);
+            break;
+        case UWOP_PUSH_MACHFRAME:
+            printf(" | error code: %s", ( uc->OpInfo == 0 ) ? "no" : "yes");
+            break;
+        default:
+            printf(" | info: 0x%x", uc->OpInfo);
+            break;
+    }
+    printf("\n");
+}
+
+void PE_printUnwindHandler(PE_UNWIND_INFO* ui, size_t handler_fo)
+{
+    if ( handler_fo == RVA_2_FOA_NOT_FOUND )
+        printf("     - Handler: 0x%x (fo: not found)\n", ui->ExceptionHandler);
+    else
+        printf("     - Handler: 0x%x (fo: 0x%zx)\n", ui->ExceptionHandler, handler_fo);
+    printf("     - HandlerData: 0x%x\n", ui->ExceptionData);
+}
+
+void PE_printUnwindChain(PE_IMAGE_EXCEPTION_TABLE_ENTRY* e, size_t unwind_fo)
+{
+    printf("     - ChainedFunction: 0x%x - 0x%x\n", e->BeginAddress, e->EndAddress);
+    if ( unwind_fo == RVA_2_FOA_NOT_FOUND )
+        printf("       - UnwindInformation: 0x%x (fo: not found)\n", e->UnwindInformation);
+    else
+        printf("       - UnwindInformation: 0x%x (fo: 0x%zx)\n", e->UnwindInformation, unwind_fo);
+}
+
+
 int ByteArrayToGUID(uint8_t* ba, int32_t ba_size, char* guid, int32_t guid_size)
 {
     if ( ba_size != GUID_BIN_SIZE )
