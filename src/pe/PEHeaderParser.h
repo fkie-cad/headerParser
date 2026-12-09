@@ -968,45 +968,20 @@ CodeRegionData PE_fillCodeRegion(const PEImageSectionHeader* sh,
 }
 
 /**
- * VirtualSize may be zero padded, SizeOfRawData may be rounded.
- * Objdump seems to choose the lesser one, or SizeOfRawData if VirtualSize is 0.
- * If SizeOfRawData the size is 0 => there is no code region.
- * TODO: clean up
+ * Size of the section's data in the file.
+ * VirtualSize may be zero padded, SizeOfRawData may be rounded up to FileAlignment,
+ * so the lesser one is taken, or SizeOfRawData if VirtualSize is 0.
+ * A section with no raw data (SizeOfRawData == 0, i.e. .bss like) has no file region.
  */
 uint32_t PE_calculateSectionSize(const PEImageSectionHeader* sh)
 {
-//	if ( sh->PointerToRawData == 0 ) return 0;
-    uint32_t size = sh->Misc.VirtualSize;
+    uint32_t raw_size = sh->SizeOfRawData;
+    uint32_t virtual_size = sh->Misc.VirtualSize;
 
-    if ( sh->SizeOfRawData == 0
-        && ( ( hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_CODE)
-           && !hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_UNINITIALIZED_DATA)
-                )
-            || hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_INITIALIZED_DATA)
-            //|| ( hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_CODE
-            //                                    & PESectionCharacteristics.IMAGE_SCN_MEM_READ
-            //                                    & PESectionCharacteristics.IMAGE_SCN_MEM_WRITE)
-            //     &&
-            //     !hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_UNINITIALIZED_DATA)
-            //   )
-            )
-        )
-    {
-        size = sh->SizeOfRawData;
-    }
-    else if ( ( sh->SizeOfRawData < sh->Misc.VirtualSize && sh->SizeOfRawData > 0 )
-               || sh->Misc.VirtualSize == 0 
-            )
-    {
-        size = sh->SizeOfRawData;
-    }
-//	if ( hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_CODE)
-//		 && !hasFlag32(sh->Characteristics, PESectionCharacteristics.IMAGE_SCN_CNT_UNINITIALIZED_DATA) )
-//		size = sh->SizeOfRawData;
-//	else
-//		size = sh->Misc.VirtualSize;
+    if ( virtual_size == 0 || raw_size < virtual_size )
+        return raw_size;
 
-    return size;
+    return virtual_size;
 }
 
 /**

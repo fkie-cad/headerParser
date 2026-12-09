@@ -11,6 +11,7 @@
 - Linux file path expanding for non existing files.
 - Parsing CLR runtime header.
 - Improved .Net check.
+- Cleaned/improved `PE_calculateSectionSize()`. 
 
 ## v1.15.20 - 2026/12/08
 - Refactoring of PE resource directory parsing to iterative while loop.
