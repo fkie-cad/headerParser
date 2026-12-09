@@ -116,8 +116,8 @@ function buildTarget() {
     
     
     local bin_name=$name
-    local app_src="src/headerParser.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c src/utils/fifo/Fifo.c"
-    local sh_src="src/headerParserLib.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c src/utils/fifo/Fifo.c"
+    local app_src="src/headerParser.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c src/utils/FilesL.c src/utils/fifo/Fifo.c"
+    local sh_src="src/headerParserLib.c src/pe/PEHeader.c src/pe/PEHeaderOffsets.c src/utils/FilesL.c src/utils/fifo/Fifo.c"
     
     if (( $verbose >= 2 )) 
     then
@@ -141,6 +141,7 @@ function buildTarget() {
             gcc $flags -c -o ${dir}/st/headerParserLib.o $ROOT/src/headerParserLib.c 
             gcc $flags -c -o ${dir}/st/PEHeader.o $ROOT/src/pe/PEHeader.c
             gcc $flags -c -o ${dir}/st/PEHeaderOffsets.o $ROOT/src/pe/PEHeaderOffsets.c
+            gcc $flags -c -o ${dir}/st/Fifo.o $ROOT/src/utils/FilesL.c
             gcc $flags -c -o ${dir}/st/Fifo.o $ROOT/src/utils/fifo/Fifo.c
             
             ar rcs $dir/lib${bin_name}.a ${dir}/st/*.o

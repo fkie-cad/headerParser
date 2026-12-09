@@ -1,6 +1,7 @@
 #ifndef HEADER_PARSER_GLOBALS_H
 #define HEADER_PARSER_GLOBALS_H
 
+#include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <limits.h>
