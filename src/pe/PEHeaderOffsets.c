@@ -446,9 +446,58 @@ const struct _PE_IMAGE_DEBUG_TABLE_ENTRY_OFFSETS PeImageDebugTableEntryOffsets =
     .PointerToRawData = 24,
 };
 
-const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewDbgHOffsets = {
-    .Signature = 0, 
+const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewRsdsOffsets = {
+    .Signature = 0,
     .Guid = 4,
+    .Offset = 0,
+    .TimeDateStamp = 0,
     .Age = 20,
     .Path = 24,
 };
+
+const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewNb10Offsets = {
+    .Signature = 0,
+    .Guid = 0,
+    .Offset = 4,
+    .TimeDateStamp = 8,
+    .Age = 12,
+    .Path = 16,
+};
+
+const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewMtocOffsets = {
+    .Signature = 0,
+    .Guid = 4,
+    .Offset = 0,
+    .TimeDateStamp = 0,
+    .Age = 0,
+    .Path = 20,
+};
+
+const struct _PE_VC_FEATURE_DBG_H_OFFSETS PeVcFeatureDbgHOffsets = {
+    .PreVCplusplusCount = 0,
+    .CAndCplusplusCount = 4,
+    .GuardStackCount = 8,
+    .SdlCount = 12,
+    .GuardCount = 16,
+};
+
+const struct _PE_POGO_DBG_H_OFFSETS PePogoDbgHOffsets = {
+    .Signature = 0,
+    .Rva = 0,
+    .Size = 4,
+    .Name = 8,
+};
+
+const struct _PE_EMBEDED_PDB_DBG_H_OFFSETS PeEmbededPdbDbgHOffsets = {
+    .Signature = 0,
+    .UncompressedSize = 4,
+    .PortablePdbImage = 8,
+};
+
+const struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS PeR2rPerfMapDbgHOffsets = {
+    .Magic = 0,
+    .Signature = 4,
+    .Version = 20,
+    .Path = 24,
+};
+

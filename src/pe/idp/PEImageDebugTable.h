@@ -19,6 +19,10 @@ int PE_parseCodeViewDbgH(
     uint8_t* block_s
 );
 
+int PE_parseVcFeatureDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t start_file_offset, FILE* fp, uint8_t* block_s);
+int PE_parsePogoDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t start_file_offset, FILE* fp, uint8_t* block_s);
+int PE_parseExDllCharacteristicsDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t start_file_offset, FILE* fp, uint8_t* block_s);
+
 int PE_parseImageDebugTable(
     PE64OptHeader* oh,
     uint16_t nr_of_sections,
@@ -122,6 +126,26 @@ int PE_parseImageDebugTable(
                     PE_parseCodeViewDbgH(&entry, file_size, start_file_offset, abs_file_offset, fp, block_s);
                     break;
 
+                case PE_IMAGE_DEBUG_TYPE_VC_FEATURE:
+                    PE_parseVcFeatureDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
+
+                case PE_IMAGE_DEBUG_TYPE_POGO:
+                    PE_parsePogoDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
+
+                case PE_IMAGE_DEBUG_TYPE_EX_DLLCHARACTERISTICS:
+                    PE_parseExDllCharacteristicsDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
+
+                case PE_IMAGE_DEBUG_TYPE_REPRO:
+                    PE_printPresenceOnlyDbgH("Reproducible (deterministic) build", &entry);
+                    break;
+
+                case PE_IMAGE_DEBUG_TYPE_ILTCG:
+                    PE_printPresenceOnlyDbgH("Incremental link time code generation", &entry);
+                    break;
+
                 default:
                     break;
             }
@@ -167,29 +191,250 @@ int PE_parseCodeViewDbgH(
 {
     size_t size;
     size_t offset;
-    PE_CODEVIEW_DBG_H entry;
-    uint8_t* ptr = NULL;
+    size_t min_size;
     size_t i;
+    size_t term;
+    PE_CODEVIEW_DBG_H entry;
+    PE_CODEVIEW_TYPE type;
+    const struct _PE_CODEVIEW_DBG_H_OFFSETS* offsets;
+    uint8_t* ptr = NULL;
+
+    if ( dte->PointerToRawData == 0 )
+    {
+        header_info("INFO: CodeView entry has no PointerToRawData!\n");
+        return -4;
+    }
 
     if ( !checkFileSpace(dte->PointerToRawData, start_file_offset, dte->SizeOfData, file_size) )
         return -1;
 
     offset = dte->PointerToRawData + start_file_offset;
     size = readFile(fp, offset, BLOCKSIZE_SMALL, block_s);
-    if (size == 0)
+    if ( size == 0 )
         return -2;
     ptr = block_s;
+    // bound the path to the record, not to the block
+    term = ( (size_t)dte->SizeOfData < size ) ? (size_t)dte->SizeOfData : size;
+    if ( term >= BLOCKSIZE_SMALL )
+        term = BLOCKSIZE_SMALL - 1;
+    block_s[term] = 0;
 
-    entry.Signature = GetIntXValueAtOffset(uint32_t, ptr, PeCodeViewDbgHOffsets.Signature);
-    for ( i = 0; i < 16; i += 8 )
+    memset(&entry, 0, sizeof(entry));
+    entry.Signature = GetIntXValueAtOffset(uint32_t, ptr, 0);
+
+    switch ( entry.Signature )
     {
-        *(uint64_t*)(&entry.Guid[i]) = GetIntXValueAtOffset(uint64_t, ptr, PeCodeViewDbgHOffsets.Guid+i);
-    }
-    entry.Age = GetIntXValueAtOffset(uint32_t, ptr, PeCodeViewDbgHOffsets.Age);
-    entry.PathPtr = (char*)&ptr[PeCodeViewDbgHOffsets.Path];
-    block_s[BLOCKSIZE_SMALL-1] = 0;
+        case PE_RDS_SIG:
+            type = PE_CODEVIEW_TYPE_RSDS;
+            offsets = &PeCodeViewRsdsOffsets;
+            min_size = PE_CODEVIEW_RSDS_MIN_SIZE;
+            break;
 
-    PE_printCodeViewDbgH(&entry, start_file_offset, block_s);
+        case PE_NB10_SIG:
+            type = PE_CODEVIEW_TYPE_NB10;
+            offsets = &PeCodeViewNb10Offsets;
+            min_size = PE_CODEVIEW_NB10_MIN_SIZE;
+            break;
+
+        case PE_MTOC_SIG:
+            type = PE_CODEVIEW_TYPE_MTOC;
+            offsets = &PeCodeViewMtocOffsets;
+            min_size = PE_CODEVIEW_MTOC_MIN_SIZE;
+            break;
+
+        default:
+            header_info("INFO: Unsupported CodeView signature 0x%x!\n", entry.Signature);
+            return -3;
+    }
+
+    // the path needs at least a terminating zero behind the fixed part
+    if ( dte->SizeOfData <= min_size || size <= min_size )
+    {
+        header_info("INFO: CodeView data of 0x%x bytes too small for %s!\n",
+                    dte->SizeOfData, PE_getCodeViewTypeString(type));
+        return -5;
+    }
+
+    if ( type == PE_CODEVIEW_TYPE_RSDS || type == PE_CODEVIEW_TYPE_MTOC )
+    {
+        for ( i = 0; i < GUID_BIN_SIZE; i++ )
+            entry.Guid[i] = GetIntXValueAtOffset(uint8_t, ptr, offsets->Guid+i);
+    }
+
+    if ( type == PE_CODEVIEW_TYPE_NB10 )
+    {
+        entry.Offset = GetIntXValueAtOffset(uint32_t, ptr, offsets->Offset);
+        entry.TimeDateStamp = GetIntXValueAtOffset(uint32_t, ptr, offsets->TimeDateStamp);
+    }
+
+    if ( type == PE_CODEVIEW_TYPE_RSDS || type == PE_CODEVIEW_TYPE_NB10 )
+        entry.Age = GetIntXValueAtOffset(uint32_t, ptr, offsets->Age);
+
+    entry.PathPtr = (char*)&ptr[offsets->Path];
+
+    PE_printCodeViewDbgH(&entry, type, offsets, start_file_offset);
+
+    return 0;
+}
+
+// the preamble every typed debug entry needs:
+// a usable raw data pointer, enough data for the type, and strings bounded to the record
+static int PE_readDbgData(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    uint32_t min_size,
+    const char* label,
+    size_t start_file_offset,
+    size_t file_size,
+    FILE* fp,
+    uint8_t* block_s,
+    size_t* read_size
+)
+{
+    size_t offset;
+    size_t size;
+    size_t term;
+
+    if ( dte->PointerToRawData == 0 )
+    {
+        header_info("INFO: %s entry has no PointerToRawData!\n", label);
+        return -4;
+    }
+
+    if ( dte->SizeOfData < min_size )
+    {
+        header_info("INFO: %s data of 0x%x bytes too small!\n", label, dte->SizeOfData);
+        return -5;
+    }
+
+    if ( !checkFileSpace(dte->PointerToRawData, start_file_offset, dte->SizeOfData, file_size) )
+        return -1;
+
+    offset = dte->PointerToRawData + start_file_offset;
+    size = readFile(fp, offset, BLOCKSIZE_SMALL, block_s);
+    if ( size == 0 )
+        return -2;
+
+    term = ( (size_t)dte->SizeOfData < size ) ? (size_t)dte->SizeOfData : size;
+    if ( term >= BLOCKSIZE_SMALL )
+        term = BLOCKSIZE_SMALL - 1;
+    block_s[term] = 0;
+
+    *read_size = size;
+
+    return 0;
+}
+
+int PE_parseVcFeatureDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    struct _PE_VC_FEATURE_DBG_H_OFFSETS offsets = PeVcFeatureDbgHOffsets;
+    PE_VC_FEATURE_DBG_H entry;
+    size_t size;
+    int s;
+
+    s = PE_readDbgData(dte, PE_VC_FEATURE_DBG_H_SIZE, "VC Feature", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    entry.PreVCplusplusCount = GetIntXValueAtOffset(uint32_t, block_s, offsets.PreVCplusplusCount);
+    entry.CAndCplusplusCount = GetIntXValueAtOffset(uint32_t, block_s, offsets.CAndCplusplusCount);
+    entry.GuardStackCount = GetIntXValueAtOffset(uint32_t, block_s, offsets.GuardStackCount);
+    entry.SdlCount = GetIntXValueAtOffset(uint32_t, block_s, offsets.SdlCount);
+    entry.GuardCount = GetIntXValueAtOffset(uint32_t, block_s, offsets.GuardCount);
+
+    PE_printVcFeatureDbgH(&entry, dte->PointerToRawData + start_file_offset);
+
+    return 0;
+}
+
+int PE_parsePogoDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    struct _PE_POGO_DBG_H_OFFSETS offsets = PePogoDbgHOffsets;
+    PE_POGO_DBG_H_ENTRY entry;
+    size_t base_fo;
+    size_t entry_fo;
+    size_t size;
+    size_t term;
+    size_t name_ln;
+    uint32_t pos;
+    uint32_t sig;
+    uint32_t entry_id = 0;
+    uint8_t sig_a[4];
+    int s;
+
+    s = PE_readDbgData(dte, PE_POGO_DBG_H_SIG_SIZE + PE_POGO_DBG_H_ENTRY_MIN_SIZE, "POGO", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    base_fo = dte->PointerToRawData + start_file_offset;
+    sig = GetIntXValueAtOffset(uint32_t, block_s, offsets.Signature);
+    memcpy(sig_a, &block_s[offsets.Signature], 4);
+    PE_printPogoDbgHHeader(sig, sig_a, base_fo);
+
+    pos = PE_POGO_DBG_H_SIG_SIZE;
+    while ( pos + PE_POGO_DBG_H_ENTRY_MIN_SIZE <= dte->SizeOfData )
+    {
+        // a fresh block per entry, so a name never crosses the block end
+        entry_fo = base_fo + pos;
+        size = readFile(fp, entry_fo, BLOCKSIZE_SMALL, block_s);
+        if ( size == 0 )
+            return -2;
+
+        term = dte->SizeOfData - pos;
+        if ( term > size )
+            term = size;
+        if ( term >= BLOCKSIZE_SMALL )
+            term = BLOCKSIZE_SMALL - 1;
+        block_s[term] = 0;
+
+        entry.Rva = GetIntXValueAtOffset(uint32_t, block_s, offsets.Rva);
+        entry.Size = GetIntXValueAtOffset(uint32_t, block_s, offsets.Size);
+        entry.NamePtr = (char*)&block_s[offsets.Name];
+
+        PE_printPogoDbgHEntry(&entry, ++entry_id, entry_fo);
+
+        name_ln = strlen(entry.NamePtr);
+        pos += (uint32_t)(offsets.Name + name_ln + 1);
+        pos = (pos + 3) & ~3u; // the next entry starts 4 byte aligned
+    }
+
+    return 0;
+}
+
+int PE_parseExDllCharacteristicsDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    size_t size;
+    uint32_t flags;
+    int s;
+
+    s = PE_readDbgData(dte, sizeof(uint16_t), "Extended DLL Characteristics", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    // documented as a dword, but seen as a word
+    if ( dte->SizeOfData >= PE_EX_DLLCHARACTERISTICS_DBG_H_SIZE )
+        flags = GetIntXValueAtOffset(uint32_t, block_s, 0);
+    else
+        flags = GetIntXValueAtOffset(uint16_t, block_s, 0);
+
+    PE_printExDllCharacteristicsDbgH(flags);
 
     return 0;
 }

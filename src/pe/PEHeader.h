@@ -956,14 +956,31 @@ typedef struct _PE_DEBUG_TABLE_ENTRY {
 #define GUID_STR_BUFFER_SIZE (GUID_STR_SIZE+1)
 typedef struct _PE_CODEVIEW_DBG_H {
     union {
-        uint32_t Signature; // 00 4 0x52 0x53 0x44 0x53 (ASCII string: "RSDS")
+        uint32_t Signature; // 00 4 "RSDS" (0x53445352), "NB10" (0x3031424e) or "MTOC" (0x434f544d)
         uint8_t SignatureA[4]; 
     };
-    uint8_t Guid[GUID_BIN_SIZE]; // 04 16 GUID (Globally Unique Identifier) of the associated PDB. Guid and Age are used to match PE/COFF image with the associated PDB.
-    uint32_t Age; // 14 4 Iteration of the PDB. The first iteration is 1. The iteration is incremented each time the PDB content is augmented.
-    char* PathPtr; // 18 UTF-8 NUL-terminated path to the associated .pdb file
-} PE_CODEVIEW_DBG_H, *PPE_CODEVIEW_DBG_H; // 20
-#define PE_RDS_SIG (0x53445352)
+    uint8_t Guid[GUID_BIN_SIZE]; // RSDS +04, MTOC +04: GUID of the associated PDB. Guid and Age are used to match PE/COFF image with the associated PDB.
+    uint32_t Offset; // NB10 +04: always 0 in an image
+    uint32_t TimeDateStamp; // NB10 +08
+    uint32_t Age; // RSDS +14, NB10 +0c: Iteration of the PDB. The first iteration is 1. The iteration is incremented each time the PDB content is augmented.
+    char* PathPtr; // RSDS +18, NB10 +10, MTOC +14: UTF-8 NUL-terminated path to the associated .pdb file
+} PE_CODEVIEW_DBG_H, *PPE_CODEVIEW_DBG_H;
+
+#define PE_RDS_SIG (0x53445352) // "RSDS", pdb 7.0
+#define PE_NB10_SIG (0x3031424E) // "NB10", pdb 2.0
+#define PE_MTOC_SIG (0x434F544D) // "MTOC"
+
+// smallest record of each type, the path is not counted
+#define PE_CODEVIEW_RSDS_MIN_SIZE (0x18)
+#define PE_CODEVIEW_NB10_MIN_SIZE (0x10)
+#define PE_CODEVIEW_MTOC_MIN_SIZE (0x14)
+
+typedef enum PE_CODEVIEW_TYPE {
+    PE_CODEVIEW_TYPE_UNKNOWN = 0,
+    PE_CODEVIEW_TYPE_RSDS, // guid + age
+    PE_CODEVIEW_TYPE_NB10, // time date stamp + age, no guid
+    PE_CODEVIEW_TYPE_MTOC  // guid, no age
+} PE_CODEVIEW_TYPE;
 
 
 typedef struct _PE_EMBEDED_PDB_DBG_H {
@@ -998,6 +1015,32 @@ typedef struct _PE_R2R_PERF_MAP_DBG_H {
     uint32_t Version; // 14 4 Version number of the PerfMap. Currently only version 1 is supported.
     char Path[1]; // 18 Path UTF-8 NUL-terminated path to the associated .r2rmap file.
 } PE_R2R_PERF_MAP_DBG_H, *PPE_R2R_PERF_MAP_DBG_H;
+
+// VC_FEATURE (0xc), SizeOfData is PE_VC_FEATURE_DBG_H_SIZE
+typedef struct _PE_VC_FEATURE_DBG_H {
+    uint32_t PreVCplusplusCount; // 00 objects built by a compiler older than VC++ 11.0
+    uint32_t CAndCplusplusCount; // 04 objects built by the C/C++ compiler
+    uint32_t GuardStackCount; // 08 objects built with /GS
+    uint32_t SdlCount; // 0c objects built with /sdl
+    uint32_t GuardCount; // 10 objects built with /guard:cf
+} PE_VC_FEATURE_DBG_H, *PPE_VC_FEATURE_DBG_H;
+#define PE_VC_FEATURE_DBG_H_SIZE (0x14)
+
+// POGO (0xd): a signature, followed by entries until SizeOfData is used up
+typedef struct _PE_POGO_DBG_H_ENTRY {
+    uint32_t Rva; // 00
+    uint32_t Size; // 04
+    char* NamePtr; // 08 zero terminated, the next entry starts 4 byte aligned behind it
+} PE_POGO_DBG_H_ENTRY, *PPE_POGO_DBG_H_ENTRY;
+#define PE_POGO_DBG_H_SIG_SIZE (0x4)
+#define PE_POGO_DBG_H_ENTRY_MIN_SIZE (0x9) // rva, size and a terminating zero
+// read as little endian dwords, tools differ on the byte order they report
+#define PE_POGO_SIG_LTCG (0x4743544c) // "LTCG"
+#define PE_POGO_SIG_PGU (0x00554750) // "PGU"
+#define PE_POGO_SIG_PGI (0x00494750) // "PGI"
+
+// EX_DLLCHARACTERISTICS (0x14) is a bare flags word, see PE_IMAGE_DLLCHARACTERISTICS_EX_*
+#define PE_EX_DLLCHARACTERISTICS_DBG_H_SIZE (0x4)
 
 
 

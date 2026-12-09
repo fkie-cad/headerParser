@@ -430,9 +430,46 @@ extern const struct _PE_IMAGE_DEBUG_TABLE_ENTRY_OFFSETS PeImageDebugTableEntryOf
 struct _PE_CODEVIEW_DBG_H_OFFSETS {
     uint8_t Signature;
     uint8_t Guid;
+    uint8_t Offset;
+    uint8_t TimeDateStamp;
     uint8_t Age;
     uint8_t Path;
 };
-extern const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewDbgHOffsets;
+// members not present in a type are left 0 and must not be read for it
+extern const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewRsdsOffsets;
+extern const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewNb10Offsets;
+extern const struct _PE_CODEVIEW_DBG_H_OFFSETS PeCodeViewMtocOffsets;
+
+struct _PE_VC_FEATURE_DBG_H_OFFSETS {
+    uint8_t PreVCplusplusCount;
+    uint8_t CAndCplusplusCount;
+    uint8_t GuardStackCount;
+    uint8_t SdlCount;
+    uint8_t GuardCount;
+};
+extern const struct _PE_VC_FEATURE_DBG_H_OFFSETS PeVcFeatureDbgHOffsets;
+
+struct _PE_POGO_DBG_H_OFFSETS {
+    uint8_t Signature;
+    uint8_t Rva; // relative to the entry
+    uint8_t Size; // relative to the entry
+    uint8_t Name; // relative to the entry
+};
+extern const struct _PE_POGO_DBG_H_OFFSETS PePogoDbgHOffsets;
+
+struct _PE_EMBEDED_PDB_DBG_H_OFFSETS {
+    uint8_t Signature;
+    uint8_t UncompressedSize;
+    uint8_t PortablePdbImage;
+};
+extern const struct _PE_EMBEDED_PDB_DBG_H_OFFSETS PeEmbededPdbDbgHOffsets;
+
+struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS {
+    uint8_t Magic;
+    uint8_t Signature;
+    uint8_t Version;
+    uint8_t Path;
+};
+extern const struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS PeR2rPerfMapDbgHOffsets;
 
 #endif

@@ -2,6 +2,11 @@
 
 ## v1.16.0 - 2026/12/09
 - PE exception table parsing.
+- PE exception table unwind info parsing (`-excx`).
+- Fixing CodeView debug entries of type NB10 and MTOC being parsed with RSDS offsets, 
+  printing a wrong guid and path.
+- PE debug table: added missing msvc types:
+  `VC_FEATURE`, `POGO`, `EX_DLLCHARACTERISTICS`, `REPRO`, `ILTCG`.
 
 ## v1.15.20 - 2026/12/08
 - Refactoring of PE resource directory parsing to iterative while loop.

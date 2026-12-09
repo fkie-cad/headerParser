@@ -1268,25 +1268,111 @@ int ByteArrayToGUID(uint8_t* ba, int32_t ba_size, char* guid, int32_t guid_size)
 
     return 0;
 }
-void PE_printCodeViewDbgH(PPE_CODEVIEW_DBG_H entry, size_t start_file_offset, uint8_t* block_s)
+const char* PE_getCodeViewTypeString(PE_CODEVIEW_TYPE type)
+{
+    switch ( type )
+    {
+        case PE_CODEVIEW_TYPE_RSDS: return "pdb 7.0";
+        case PE_CODEVIEW_TYPE_NB10: return "pdb 2.0";
+        case PE_CODEVIEW_TYPE_MTOC: return "mtoc";
+        default: return "UNKNOWN";
+    }
+}
+
+void PE_printCodeViewDbgH(PPE_CODEVIEW_DBG_H entry,
+                          PE_CODEVIEW_TYPE type,
+                          const struct _PE_CODEVIEW_DBG_H_OFFSETS* offsets,
+                          size_t start_file_offset)
 {
     size_t i;
     char guid_str[GUID_STR_BUFFER_SIZE];
-    ByteArrayToGUID(entry->Guid, GUID_BIN_SIZE, guid_str, GUID_STR_BUFFER_SIZE);
 
     printf("     - CodeView:\n");
-    printf("       - Signature%s: %c%c%c%c (0x%x)\n", 
-        fillOffset(PeCodeViewDbgHOffsets.Signature, 0, start_file_offset), 
-        entry->SignatureA[0], entry->SignatureA[1], entry->SignatureA[2], entry->SignatureA[3], 
-        entry->Signature);
-    printf("       - Guid%s: ", fillOffset(PeCodeViewDbgHOffsets.Guid, 0, start_file_offset));
-    printf("{%s} (", guid_str);
-    printf("%02x", entry->Guid[0]);
-    for ( i = 1; i < GUID_BIN_SIZE; i++ )
-        printf(" %02x", entry->Guid[i]);
-    printf(")\n");
-    printf("       - Age%s: 0x%x\n", fillOffset(PeCodeViewDbgHOffsets.Age, 0, start_file_offset), entry->Age);
-    printf("       - Path%s: %s\n", fillOffset(PeCodeViewDbgHOffsets.Path, 0, start_file_offset), entry->PathPtr);
+    printf("       - Signature%s: %c%c%c%c (0x%x) | %s\n",
+        fillOffset(offsets->Signature, 0, start_file_offset),
+        entry->SignatureA[0], entry->SignatureA[1], entry->SignatureA[2], entry->SignatureA[3],
+        entry->Signature, PE_getCodeViewTypeString(type));
+
+    if ( type == PE_CODEVIEW_TYPE_RSDS || type == PE_CODEVIEW_TYPE_MTOC )
+    {
+        ByteArrayToGUID(entry->Guid, GUID_BIN_SIZE, guid_str, GUID_STR_BUFFER_SIZE);
+        printf("       - Guid%s: ", fillOffset(offsets->Guid, 0, start_file_offset));
+        printf("{%s} (", guid_str);
+        printf("%02x", entry->Guid[0]);
+        for ( i = 1; i < GUID_BIN_SIZE; i++ )
+            printf(" %02x", entry->Guid[i]);
+        printf(")\n");
+    }
+
+    if ( type == PE_CODEVIEW_TYPE_NB10 )
+    {
+        printf("       - Offset%s: 0x%x\n", fillOffset(offsets->Offset, 0, start_file_offset), entry->Offset);
+        printf("       - TimeDateStamp%s: 0x%x\n", fillOffset(offsets->TimeDateStamp, 0, start_file_offset), entry->TimeDateStamp);
+    }
+
+    if ( type == PE_CODEVIEW_TYPE_RSDS || type == PE_CODEVIEW_TYPE_NB10 )
+        printf("       - Age%s: 0x%x\n", fillOffset(offsets->Age, 0, start_file_offset), entry->Age);
+
+    printf("       - Path%s: %s\n", fillOffset(offsets->Path, 0, start_file_offset), entry->PathPtr);
+}
+
+void PE_printPresenceOnlyDbgH(const char* label, PE_DEBUG_TABLE_ENTRY* dte)
+{
+    printf("     - %s\n", label);
+    if ( dte->SizeOfData != 0 )
+        printf("       - unexpected data of 0x%x bytes\n", dte->SizeOfData);
+}
+
+void PE_printVcFeatureDbgH(PPE_VC_FEATURE_DBG_H e, size_t start_file_offset)
+{
+    printf("     - VC Feature:\n");
+    printf("       - Pre VC++ 11.00%s: %u\n", fillOffset(PeVcFeatureDbgHOffsets.PreVCplusplusCount, 0, start_file_offset), e->PreVCplusplusCount);
+    printf("       - C/C++%s: %u\n", fillOffset(PeVcFeatureDbgHOffsets.CAndCplusplusCount, 0, start_file_offset), e->CAndCplusplusCount);
+    printf("       - /GS%s: %u\n", fillOffset(PeVcFeatureDbgHOffsets.GuardStackCount, 0, start_file_offset), e->GuardStackCount);
+    printf("       - /sdl%s: %u\n", fillOffset(PeVcFeatureDbgHOffsets.SdlCount, 0, start_file_offset), e->SdlCount);
+    printf("       - guardN%s: %u\n", fillOffset(PeVcFeatureDbgHOffsets.GuardCount, 0, start_file_offset), e->GuardCount);
+}
+
+const char* PE_getPogoSigString(uint32_t sig)
+{
+    switch ( sig )
+    {
+        case PE_POGO_SIG_LTCG: return "link time code generation";
+        case PE_POGO_SIG_PGU: return "profile guided update";
+        case PE_POGO_SIG_PGI: return "profile guided instrumentation";
+        default: return "UNKNOWN";
+    }
+}
+
+void PE_printPogoDbgHHeader(uint32_t sig, uint8_t* sig_a, size_t start_file_offset)
+{
+    printf("     - POGO:\n");
+    printf("       - Signature%s: %c%c%c%c (0x%x) | %s\n",
+           fillOffset(PePogoDbgHOffsets.Signature, 0, start_file_offset),
+           sig_a[0], sig_a[1], sig_a[2], sig_a[3], sig, PE_getPogoSigString(sig));
+}
+
+void PE_printPogoDbgHEntry(PPE_POGO_DBG_H_ENTRY e, uint32_t i, size_t file_offset)
+{
+    printf("       - Entry %u%s: 0x%08x | 0x%08x | %s\n",
+           i, fillOffset(0, 0, file_offset), e->Rva, e->Size, e->NamePtr);
+}
+
+void PE_printExDllCharacteristicsDbgH(uint32_t flags)
+{
+    printf("     - Extended DLL Characteristics: 0x%x\n", flags);
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_COMPAT )
+        printf("       - CET_COMPAT\n");
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_COMPAT_STRICT_MODE )
+        printf("       - CET_COMPAT_STRICT_MODE\n");
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_SET_CONTEXT_IP_VALIDATION_RELAXED_MODE )
+        printf("       - CET_SET_CONTEXT_IP_VALIDATION_RELAXED_MODE\n");
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_DYNAMIC_APIS_ALLOW_IN_PROC )
+        printf("       - CET_DYNAMIC_APIS_ALLOW_IN_PROC\n");
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_RESERVED_1 )
+        printf("       - CET_RESERVED_1\n");
+    if ( flags & PE_IMAGE_DLLCHARACTERISTICS_EX_CET_RESERVED_2 )
+        printf("       - CET_RESERVED_2\n");
 }
 
 
