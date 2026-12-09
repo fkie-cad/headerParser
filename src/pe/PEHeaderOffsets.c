@@ -515,3 +515,12 @@ const struct _PE_IMAGE_COR20_HEADER_OFFSETS PeImageCor20HeaderOffsets = {
     .ExportAddressTableJumps = 56,
     .ManagedNativeHeader = 64,
 };
+
+const struct _PE_IMAGE_COR20_METADATA_OFFSETS PeImageCor20MetaDataOffsets = {
+    .Signature = 0,
+    .MajorVersion = 4,
+    .MinorVersion = 6,
+    .Reserved = 8,
+    .Length = 12,
+    .Version = 16,
+};

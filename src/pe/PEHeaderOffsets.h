@@ -488,4 +488,14 @@ struct _PE_IMAGE_COR20_HEADER_OFFSETS {
 };
 extern const struct _PE_IMAGE_COR20_HEADER_OFFSETS PeImageCor20HeaderOffsets;
 
+struct _PE_IMAGE_COR20_METADATA_OFFSETS {
+    uint8_t Signature;
+    uint8_t MajorVersion;
+    uint8_t MinorVersion;
+    uint8_t Reserved;
+    uint8_t Length;
+    uint8_t Version;
+};
+extern const struct _PE_IMAGE_COR20_METADATA_OFFSETS PeImageCor20MetaDataOffsets;
+    
 #endif

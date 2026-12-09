@@ -171,7 +171,6 @@ typedef struct _PE_IMAGE_COR20_HEADER {
     PEDataDirectory ExportAddressTableJumps; // 38
     PEDataDirectory ManagedNativeHeader; // 40
 } PE_IMAGE_COR20_HEADER, *PPE_IMAGE_COR20_HEADER; // 48
-
 #define PE_IMAGE_COR20_HEADER_SIZE (0x48)
 
 #define PE_COMIMAGE_FLAGS_ILONLY (0x00000001)
@@ -181,7 +180,22 @@ typedef struct _PE_IMAGE_COR20_HEADER {
 #define PE_COMIMAGE_FLAGS_NATIVE_ENTRYPOINT (0x00000010)
 #define PE_COMIMAGE_FLAGS_TRACKDEBUGDATA (0x00010000)
 #define PE_COMIMAGE_FLAGS_32BITPREFERRED (0x00020000)
-    
+
+// CLI metadata root, pointed at by PE_IMAGE_COR20_HEADER.MetaData
+typedef struct _PE_IMAGE_COR20_METADATA {
+    union {
+        uint32_t Signature; // 00 0x42 0x53 0x4a 0x42 (ASCII string: "BSJB")
+        uint8_t SignatureA[4];
+    };
+    uint16_t MajorVersion; // 04
+    uint16_t MinorVersion; // 06
+    uint32_t Reserved; // 08 always 0
+    uint32_t Length; // 0c length of the version string, rounded up to a multiple of 4
+    char* VersionPtr; // 10 zero terminated version string, i.e. "v4.0.30319"
+} PE_IMAGE_COR20_METADATA, *PPE_IMAGE_COR20_METADATA;
+#define PE_CLR_METADATA_SIG (0x424a5342) // "BSJB"
+#define PE_IMAGE_COR20_METADATA_MIN_SIZE (0x10)
+
 /**
  * 64 bit version of the PE Optional Header also known as IMAGE_OPTIONAL_HEADER64
  */

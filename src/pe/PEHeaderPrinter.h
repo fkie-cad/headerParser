@@ -1468,6 +1468,20 @@ void PE_printImageClrTable(PPE_IMAGE_COR20_HEADER cor, size_t table_fo, size_t m
     printf("\n");
 }
 
+void PE_printImageClrMetaData(PPE_IMAGE_COR20_METADATA meta, size_t meta_fo)
+{
+    struct _PE_IMAGE_COR20_METADATA_OFFSETS offsets = PeImageCor20MetaDataOffsets;
+
+    printf(" - MetaData Root:\n");
+    printf("   - Signature%s: %c%c%c%c (0x%x)\n", fillOffset(offsets.Signature, 0, meta_fo),
+           meta->SignatureA[0], meta->SignatureA[1], meta->SignatureA[2], meta->SignatureA[3],
+           meta->Signature);
+    printf("   - Version%s: %u.%u\n", fillOffset(offsets.MajorVersion, 0, meta_fo),
+           meta->MajorVersion, meta->MinorVersion);
+    printf("   - VersionString%s: %s (0x%x bytes)\n", fillOffset(offsets.Version, 0, meta_fo),
+           meta->VersionPtr, meta->Length);
+}
+
 void PE_printImageDelayImportTableHeader(PeImageDelayLoadDescriptor* impd)
 {
     if ( isMemZero(impd, sizeof(PeImageDelayLoadDescriptor)) )

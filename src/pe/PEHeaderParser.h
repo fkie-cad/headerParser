@@ -300,6 +300,19 @@ int parsePEHeader(
     PE_readSectionHeader(section_header_offset, coff_header, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, pep->info_level&INFO_LEVEL_PE_SEC_H,
                          gp->file.handle, gp->data.block_sub, gp->data.block_main, &pehd->st, parse_svas, &pehd->svas, hd);
 
+    // the data directory alone can lie, 
+    // confirm with the cor20 header and its metadata root.
+    // needs the section va map, so only when that was parsed
+    if ( parse_svas && hd->CPU_arch == ARCH_DOT_NET )
+    {
+        s = PE_checkClrHeader(opt_header, coff_header->NumberOfSections, pehd->svas, gp->file.start_offset, gp->file.size, gp->file.handle, gp->data.block_sub);
+        if ( s != 0 )
+        {
+            header_info("INFO: CLR data directory does not point to a valid COR20 header (%d), not a .Net image!\n", s);
+            PE_fillHeaderDataWithCoffHeader(coff_header, hd);
+        }
+    }
+
 
     //if ( opt_header->NumberOfRvaAndSizes > 0 )
     {
@@ -724,12 +737,12 @@ void PE_fillHeaderDataWithOptHeader(PE64OptHeader* oh,
         header_info("INFO: Unknown PeOptionalHeaderSignature (Magic) of %u.\n", oh->Magic);
     }
 
+    // the clr directory must be large enough to hold a cor20 header.
     if ( oh->NumberOfRvaAndSizes > IMG_DIR_ENTRY_CLR_RUNTIME_HEADER &&
-         oh->DataDirectory[IMG_DIR_ENTRY_CLR_RUNTIME_HEADER].VirtualAddress != 0 )
+         oh->DataDirectory[IMG_DIR_ENTRY_CLR_RUNTIME_HEADER].VirtualAddress != 0 &&
+         oh->DataDirectory[IMG_DIR_ENTRY_CLR_RUNTIME_HEADER].Size >= PE_IMAGE_COR20_HEADER_SIZE )
     {
         hd->CPU_arch = ARCH_DOT_NET;
-        // TODO: check imports for mscoree.dll as well
-        // check PEB.ldr[target.exe].flags : COR Image (0x200000) This module is a .NET application.
     }
 }
 
