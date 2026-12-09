@@ -23,6 +23,30 @@ int PE_parseVcFeatureDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t st
 int PE_parsePogoDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t start_file_offset, FILE* fp, uint8_t* block_s);
 int PE_parseExDllCharacteristicsDbgH(PE_DEBUG_TABLE_ENTRY* dte, size_t file_size, size_t start_file_offset, FILE* fp, uint8_t* block_s);
 
+int PE_parseEmbededPdbDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+);
+
+int PE_parsePdbCheckSumDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+);
+
+int PE_parseR2rPerfMapDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+);
+
 int PE_parseImageDebugTable(
     PE64OptHeader* oh,
     uint16_t nr_of_sections,
@@ -145,7 +169,19 @@ int PE_parseImageDebugTable(
                 case PE_IMAGE_DEBUG_TYPE_ILTCG:
                     PE_printPresenceOnlyDbgH("Incremental link time code generation", &entry);
                     break;
+                    
+                case PE_IMAGE_DEBUG_TYPE_EMBEDED_PDB:
+                    PE_parseEmbededPdbDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
 
+                case PE_IMAGE_DEBUG_TYPE_PDB_CHECK_SUM:
+                    PE_parsePdbCheckSumDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
+
+                case PE_IMAGE_DEBUG_TYPE_R2R_PERF_MAP:
+                    PE_parseR2rPerfMapDbgH(&entry, file_size, start_file_offset, fp, block_s);
+                    break;
+                    
                 default:
                     break;
             }
@@ -439,4 +475,99 @@ int PE_parseExDllCharacteristicsDbgH(
     return 0;
 }
 
+int PE_parseEmbededPdbDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    struct _PE_EMBEDED_PDB_DBG_H_OFFSETS offsets = PeEmbededPdbDbgHOffsets;
+    PE_EMBEDED_PDB_DBG_H entry;
+    size_t size;
+    int s;
+
+    s = PE_readDbgData(dte, PE_EMBEDED_PDB_DBG_H_MIN_SIZE, "Embedded PDB", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    entry.Signature = GetIntXValueAtOffset(uint32_t, block_s, offsets.Signature);
+    if ( entry.Signature != PE_MPDB_SIG )
+    {
+        header_info("INFO: Unsupported embedded pdb signature 0x%x!\n", entry.Signature);
+        return -3;
+    }
+    entry.UncompressedSize = GetIntXValueAtOffset(uint32_t, block_s, offsets.UncompressedSize);
+
+    // the deflate stream itself is not expanded
+    PE_printEmbededPdbDbgH(&entry, dte->SizeOfData - offsets.PortablePdbImage, dte->PointerToRawData + start_file_offset);
+
+    return 0;
+}
+
+int PE_parsePdbCheckSumDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    PE_PDB_CHECK_SUM_DBG_H entry;
+    size_t size;
+    size_t name_ln;
+    int s;
+
+    s = PE_readDbgData(dte, PE_PDB_CHECK_SUM_DBG_H_MIN_SIZE, "PDB Checksum", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    entry.AlgorithmName = (char*)block_s;
+    name_ln = strlen(entry.AlgorithmName);
+    if ( name_ln + 1 >= dte->SizeOfData )
+    {
+        header_info("INFO: PDB Checksum has no checksum behind the algorithm name!\n");
+        return -5;
+    }
+    entry.Checksum = &block_s[name_ln+1];
+
+    PE_printPdbCheckSumDbgH(&entry, (uint32_t)(dte->SizeOfData - name_ln - 1), dte->PointerToRawData + start_file_offset);
+
+    return 0;
+}
+
+int PE_parseR2rPerfMapDbgH(
+    PE_DEBUG_TABLE_ENTRY* dte,
+    size_t file_size,
+    size_t start_file_offset,
+    FILE* fp,
+    uint8_t* block_s
+)
+{
+    struct _PE_R2R_PERF_MAP_DBG_H_OFFSETS offsets = PeR2rPerfMapDbgHOffsets;
+    PE_R2R_PERF_MAP_DBG_H entry;
+    size_t size;
+    size_t i;
+    int s;
+
+    s = PE_readDbgData(dte, PE_R2R_PERF_MAP_DBG_H_MIN_SIZE, "R2R PerfMap", start_file_offset, file_size, fp, block_s, &size);
+    if ( s != 0 )
+        return s;
+
+    entry.Magic = GetIntXValueAtOffset(uint32_t, block_s, offsets.Magic);
+    if ( entry.Magic != PE_R2RM_SIG )
+    {
+        header_info("INFO: Unsupported r2r perf map magic 0x%x!\n", entry.Magic);
+        return -3;
+    }
+    for ( i = 0; i < 0x10; i++ )
+        entry.Signature[i] = GetIntXValueAtOffset(uint8_t, block_s, offsets.Signature+i);
+    entry.Version = GetIntXValueAtOffset(uint32_t, block_s, offsets.Version);
+
+    PE_printR2rPerfMapDbgH(&entry, (char*)&block_s[offsets.Path], dte->PointerToRawData + start_file_offset);
+
+    return 0;
+}
+    
 #endif

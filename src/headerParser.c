@@ -125,8 +125,9 @@ main(int argc, char** argv)
         printf("ERROR (0x%x): Could not open file: \"%s\"\n", errsv, file_name);
         return -1;
     }
-
+    
     gp.file.size = getSizeFP(gp.file.handle);
+    DPrint("gp.file.size: 0x%zx\n", gp.file.size);
     if ( gp.file.size == 0 )
     {
         printf("ERROR: File \"%s\" is zero.\n", file_name);

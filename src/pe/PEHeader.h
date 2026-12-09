@@ -992,6 +992,9 @@ typedef struct _PE_EMBEDED_PDB_DBG_H {
     uint8_t PortablePdbImage[1]; // 08 SizeOfData - 8 Portable PDB image compressed using Deflate algorithm
 } PE_EMBEDED_PDB_DBG_H, *PPE_EMBEDED_PDB_DBG_H;
 
+#define PE_MPDB_SIG (0x4244504d) // "MPDB"
+#define PE_EMBEDED_PDB_DBG_H_MIN_SIZE (0x8)
+
 
 typedef struct _PE_PDB_CHECK_SUM_DBG_H {
     char* AlgorithmName; // 0 AlgNameLength Zero-terminated UTF8 string. The name of the crypho hash algorithm.
@@ -1015,6 +1018,10 @@ typedef struct _PE_R2R_PERF_MAP_DBG_H {
     uint32_t Version; // 14 4 Version number of the PerfMap. Currently only version 1 is supported.
     char Path[1]; // 18 Path UTF-8 NUL-terminated path to the associated .r2rmap file.
 } PE_R2R_PERF_MAP_DBG_H, *PPE_R2R_PERF_MAP_DBG_H;
+
+#define PE_R2RM_SIG (0x4d523252) // "R2RM"
+#define PE_R2R_PERF_MAP_DBG_H_MIN_SIZE (0x18)
+#define PE_PDB_CHECK_SUM_DBG_H_MIN_SIZE (0x2) // a one character name and its zero
 
 // VC_FEATURE (0xc), SizeOfData is PE_VC_FEATURE_DBG_H_SIZE
 typedef struct _PE_VC_FEATURE_DBG_H {

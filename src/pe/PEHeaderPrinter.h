@@ -145,10 +145,10 @@ void PE_printImageDosHeader(PEImageDosHeader* idh, size_t start_file_offset)
     printf(" - cs: 0x%x\n", idh->cs);
     printf(" - relocpos%s: 0x%x\n", fillOffset(PEImageDosHeaderOffsets.relocpos, 0, start_file_offset), idh->relocpos);
     printf(" - noverlay%s: %u\n", fillOffset(PEImageDosHeaderOffsets.noverlay, 0, start_file_offset), idh->noverlay);
-//	printf(" - reserved1: %04x|%04x|%04x|%04x\n", idh->reserved1[0], idh->reserved1[1], idh->reserved1[2], idh->reserved1[3]);
+//printf(" - reserved1: %04x|%04x|%04x|%04x\n", idh->reserved1[0], idh->reserved1[1], idh->reserved1[2], idh->reserved1[3]);
     printf(" - oem_id%s: %u\n", fillOffset(PEImageDosHeaderOffsets.oem_id, 0, start_file_offset), idh->oem_id);
     printf(" - oem_info%s: %u\n", fillOffset(PEImageDosHeaderOffsets.oem_info, 0, start_file_offset), idh->oem_info);
-//	printf(" - reserved2: %04x|%04x|%04x|%04x%04x|%04x|%04x|%04x%04x|%04x\n", idh->reserved2[0], idh->reserved2[1], idh->reserved2[2], idh->reserved2[3], idh->reserved2[4], idh->reserved2[5], idh->reserved2[6], idh->reserved2[7], idh->reserved2[8], idh->reserved2[9]);
+//printf(" - reserved2: %04x|%04x|%04x|%04x%04x|%04x|%04x|%04x%04x|%04x\n", idh->reserved2[0], idh->reserved2[1], idh->reserved2[2], idh->reserved2[3], idh->reserved2[4], idh->reserved2[5], idh->reserved2[6], idh->reserved2[7], idh->reserved2[8], idh->reserved2[9]);
     printf(" - e_lfanew%s: 0x%x\n", fillOffset(PEImageDosHeaderOffsets.e_lfanew, 0, start_file_offset), idh->e_lfanew);
     printf("\n");
 }
@@ -167,7 +167,7 @@ void PE_printCoffFileHeader(PECoffFileHeader* ch, size_t offset, size_t start_fi
 
     printf("Coff File Header:\n");
     printf(" - Machine%s: %s (0x%X)\n", fillOffset(PECoffFileHeaderOffsets.Machine, offset, start_file_offset), arch->arch.name, ch->Machine);
-//	printf(" - Machine%s: %s (0x%X)\n", fillOffset(PECoffFileHeaderOffsets.Machine, offset), PE_getMachineName(ch->Machine), ch->Machine);
+//printf(" - Machine%s: %s (0x%X)\n", fillOffset(PECoffFileHeaderOffsets.Machine, offset), PE_getMachineName(ch->Machine), ch->Machine);
     printf(" - NumberOfSections%s: %u\n", fillOffset(PECoffFileHeaderOffsets.NumberOfSections, offset, start_file_offset), ch->NumberOfSections);
     printf(" - TimeDateStamp%s: %s (0x%x)\n", fillOffset(PECoffFileHeaderOffsets.TimeDateStamp, offset, start_file_offset), date, ch->TimeDateStamp);
     printf(" - PointerToSymbolTable%s: 0x%X\n", fillOffset(PECoffFileHeaderOffsets.PointerToSymbolTable, offset, 0), ch->PointerToSymbolTable);
@@ -350,9 +350,9 @@ void PE_printImageSectionHeader(PEImageSectionHeader* sh,
     PE_getRealName(sh->Name, &name, ch, start_file_offset, file_size, fp, block_s, st);
 
     printf("%u / %u\n", (idx+1u), size);
-//	printf(" - short name: %c%c%c%c%c%c%c%c\n", sh->Name[0], sh->Name[1], sh->Name[2], sh->Name[3], sh->Name[4], sh->Name[5], sh->Name[6], sh->Name[7]);
+//printf(" - short name: %c%c%c%c%c%c%c%c\n", sh->Name[0], sh->Name[1], sh->Name[2], sh->Name[3], sh->Name[4], sh->Name[5], sh->Name[6], sh->Name[7]);
     printf(" - Name%s: %s\n", fillOffset(PESectionHeaderOffsets.Name, offset, 0), name);
-//	printf(" - name%s: %.*s\n", IMAGE_SIZEOF_SHORT_NAME, &(sh->Name));
+//printf(" - name%s: %.*s\n", IMAGE_SIZEOF_SHORT_NAME, &(sh->Name));
     printf(" - Misc.VirtualSize%s: 0x%X (%u)\n", fillOffset(PESectionHeaderOffsets.VirtualSize, offset, 0), sh->Misc.VirtualSize, sh->Misc.VirtualSize);
     printf(" - VirtualAddress%s: 0x%X\n", fillOffset(PESectionHeaderOffsets.VirtualAddress, offset, 0), sh->VirtualAddress);
     printf(" - SizeOfRawData%s: 0x%X (%u)\n", fillOffset(PESectionHeaderOffsets.SizeOfRawData, offset, 0), sh->SizeOfRawData, sh->SizeOfRawData);
@@ -679,32 +679,32 @@ const char* PE_getCertificateTypeString(uint16_t type)
 
 void fillSpaces(char* buf, size_t n, uint16_t level)
 {
-//	memset(&spaces, 0, n);
+//memset(&spaces, 0, n);
     if ( n == 0 || buf == NULL )
         return;
     size_t min = (n-1 < level*2u) ? n-1 : level*2u;
     memset(buf, ' ', min);
     buf[min] = 0;
-//	size_t i;
-//	spaces[0] = ' ';
-//	for ( i = 0; i < n && i < level; i++ )
-//	{
-//		buf[i*2+1] = ' ';
-//		buf[i*2+2] = ' ';
-//	}
+//size_t i;
+//spaces[0] = ' ';
+//for ( i = 0; i < n && i < level; i++ )
+//{
+//buf[i*2+1] = ' ';
+//buf[i*2+2] = ' ';
+//}
 }
 
 //void fillDashes(size_t n, uint16_t level, char* spaces)
 //{
-//	memset(&spaces, 0, n);
-//	size_t i;
-//	size_t max_i = n > 1;
-//	spaces[0] = ' ';
-//	for ( i = 0; i < max_i && i < level; i++ )
-//	{
-//		spaces[i*2+1] = '-';
-//		spaces[i*2+2] = ' ';
-//	}
+//memset(&spaces, 0, n);
+//size_t i;
+//size_t max_i = n > 1;
+//spaces[0] = ' ';
+//for ( i = 0; i < max_i && i < level; i++ )
+//{
+//spaces[i*2+1] = '-';
+//spaces[i*2+2] = ' ';
+//}
 //}
 
 
@@ -1375,6 +1375,45 @@ void PE_printExDllCharacteristicsDbgH(uint32_t flags)
         printf("       - CET_RESERVED_2\n");
 }
 
+void PE_printEmbededPdbDbgH(PPE_EMBEDED_PDB_DBG_H e, uint32_t compressed_size, size_t start_file_offset)
+{
+    printf("     - Embedded PDB:\n");
+    printf("       - Signature%s: %c%c%c%c (0x%x)\n",
+           fillOffset(PeEmbededPdbDbgHOffsets.Signature, 0, start_file_offset),
+           e->SignatureA[0], e->SignatureA[1], e->SignatureA[2], e->SignatureA[3], e->Signature);
+    printf("       - UncompressedSize%s: 0x%x\n",
+           fillOffset(PeEmbededPdbDbgHOffsets.UncompressedSize, 0, start_file_offset), e->UncompressedSize);
+    printf("       - CompressedSize%s: 0x%x (deflate)\n",
+           fillOffset(PeEmbededPdbDbgHOffsets.PortablePdbImage, 0, start_file_offset), compressed_size);
+}
+
+void PE_printPdbCheckSumDbgH(PPE_PDB_CHECK_SUM_DBG_H e, uint32_t checksum_size, size_t start_file_offset)
+{
+    uint32_t i;
+
+    printf("     - PDB Checksum%s:\n", fillOffset(0, 0, start_file_offset));
+    printf("       - Algorithm: %s\n", e->AlgorithmName);
+    printf("       - Checksum: ");
+    for ( i = 0; i < checksum_size; i++ )
+        printf("%02x", e->Checksum[i]);
+    printf(" (0x%x bytes)\n", checksum_size);
+}
+
+void PE_printR2rPerfMapDbgH(PPE_R2R_PERF_MAP_DBG_H e, const char* path, size_t start_file_offset)
+{
+    uint32_t i;
+
+    printf("     - R2R PerfMap:\n");
+    printf("       - Magic%s: %c%c%c%c (0x%x)\n",
+           fillOffset(PeR2rPerfMapDbgHOffsets.Magic, 0, start_file_offset),
+           e->MagicA[0], e->MagicA[1], e->MagicA[2], e->MagicA[3], e->Magic);
+    printf("       - Signature%s: ", fillOffset(PeR2rPerfMapDbgHOffsets.Signature, 0, start_file_offset));
+    for ( i = 0; i < 0x10; i++ )
+        printf("%02x", e->Signature[i]);
+    printf("\n");
+    printf("       - Version%s: %u\n", fillOffset(PeR2rPerfMapDbgHOffsets.Version, 0, start_file_offset), e->Version);
+    printf("       - Path%s: %s\n", fillOffset(PeR2rPerfMapDbgHOffsets.Path, 0, start_file_offset), path);
+}
 
 
 void PE_printImageDelayImportTableHeader(PeImageDelayLoadDescriptor* impd)
