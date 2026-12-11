@@ -9,9 +9,6 @@
 #include <wchar.h>
 
 
-#define MAGIC_PE_ARCHIV_BYTES_LN (7)
-extern const uint8_t MAGIC_PE_ARCHIV_BYTES[MAGIC_PE_ARCHIV_BYTES_LN];
-
 #define MAGIC_PE_BYTES_LN (2)
 extern const uint8_t MAGIC_PE_BYTES[MAGIC_PE_BYTES_LN];
 

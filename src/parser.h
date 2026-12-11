@@ -14,6 +14,16 @@
 #include "stringPool.h"
 #include "Globals.h"
 
+static void parseHeader(
+    uint8_t force,
+    PHeaderData hd,
+    PGlobalParams gp,
+    PPEParams pep,
+    PElfParams elfp,
+    PDexParams dexp
+);
+
+#include "ar/ArHeaderParser.h"
 #include "art/ArtHeaderParser.h"
 #include "dex/DexHeaderParser.h"
 #include "elf/ElfHeaderParser.h"
@@ -24,14 +34,6 @@
 #include "pe/PEHeaderParser.h"
 #include "zip/ZipHeaderParser.h"
 
-static void parseHeader(
-    uint8_t force,
-    PHeaderData hd,
-    PGlobalParams gp,
-    PPEParams pep,
-    PElfParams elfp,
-    PDexParams dexp
-);
 
 int isART(unsigned char* block);
 int isELF(unsigned char* block);
@@ -39,7 +41,7 @@ int isPE(unsigned char* block);
 int isDEX(unsigned char* block);
 int isMachO(unsigned char* block);
 int isMSI(unsigned char* block);
-//int isPEArchive(unsigned char* block);
+int isArArchive(unsigned char* block);
 int isJavaClass(unsigned char* block);
 int isZipArchive(unsigned char* block);
 
@@ -80,10 +82,10 @@ void parseHeader(uint8_t force, PHeaderData hd, PGlobalParams gp, PPEParams pep,
     {
         parseMSIHeader(hd, gp, pep);
     }
-//	else if ( isPEArchive(gp->data.block_main))
-//	{
-//		header_info("INFO: Archive\n");
-//	}
+    else if ( isArArchive(gp->data.block_main) )
+    {
+        parseArArchive(hd, gp, pep, elfp, dexp);
+    }
     else if ( isJavaClass(gp->data.block_main) )
     {
         parseJavaClassHeader(hd, gp);
@@ -100,6 +102,11 @@ void parseHeader(uint8_t force, PHeaderData hd, PGlobalParams gp, PPEParams pep,
     {
         hd->headertype = HEADER_TYPE_NONE;
     }
+}
+
+int isArArchive(unsigned char* block)
+{
+    return checkBytes(MAGIC_AR_BYTES, MAGIC_AR_BYTES_LN, block);
 }
 
 int isART(unsigned char* block)
@@ -134,11 +141,6 @@ int isMSI(unsigned char* block)
 {
     return checkBytes(MAGIC_MSI_BYTES, MAGIC_MSI_BYTES_LN, block);
 }
-
-//int isPEArchive(unsigned char* block)
-//{
-//	return checkBytes(MAGIC_PE_ARCHIV_BYTES, MAGIC_PE_ARCHIV_BYTES_LN, block);
-//}
 
 int isJavaClass(unsigned char* block)
 {
@@ -176,28 +178,3 @@ const char* getHeaderDataEndianType(uint8_t id)
 
     return endian_type_names[id];
 }
-
-//int initGlobalParams(GlobalParams* gp)
-//{
-//    memset(gp, 0, sizeof(GlobalParams));
-//    gp->data.block_main = (uint8_t*)malloc(BLOCKSIZE_LARGE);
-//    if ( !gp->data.block_main )
-//        return -1;
-//    gp->data.block_sub = (uint8_t*)malloc(BLOCKSIZE_SMALL);
-//    if ( !gp->data.block_sub )
-//        return -1;
-//}
-//
-//int freeGlobalParams(GlobalParams* gp)
-//{
-//    if ( gp->data.block_main )
-//        free(gp->data.block_main);
-//
-//    if ( !gp->data.block_sub )
-//        free(gp->data.block_sub);
-//
-//    if ( !gp->block_dyn )
-//        free(gp->block_dyn);
-//
-//    memset(gp, 0, sizeof(GlobalParams));
-//}

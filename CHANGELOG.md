@@ -1,5 +1,9 @@
 # Change log
 
+## v1.17.0 - 2026/12/11
+- .ar parsing added.
+- fixed `header_parser.py` wrong `CPU_arch` type (`c_uint8` => `c_uint16`)
+
 ## v1.16.1 - 2026/12/11
 - ELF Parser bug fixes
   - printer bitness / ei_class messing.

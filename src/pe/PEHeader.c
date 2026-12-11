@@ -1,8 +1,6 @@
 #include "PEHeader.h"
 
 
-const uint8_t MAGIC_PE_ARCHIV_BYTES[MAGIC_PE_ARCHIV_BYTES_LN] = { 0x21, 0x3C, 0x61, 0x72, 0x63, 0x68, 0x3E };
-
 const uint8_t MAGIC_PE_BYTES[MAGIC_PE_BYTES_LN] = { 0x4D, 0x5A };
 
 const uint8_t MAGIC_PE_SIGNATURE[MAGIC_PE_SIGNATURE_LN] = { 0x50, 0x45, 0x00, 0x00 };

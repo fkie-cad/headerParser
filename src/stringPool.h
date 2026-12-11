@@ -8,7 +8,7 @@ static const char* endian_type_names[ENDIAN_NAMES_SIZE] = {
     "big"
 };
 
-#define HEADER_TYPES_SIZE (17)
+#define HEADER_TYPES_SIZE (18)
 static const char* header_type_names[HEADER_TYPES_SIZE] = {
     "unsupported",
     "APK",
@@ -27,6 +27,7 @@ static const char* header_type_names[HEADER_TYPES_SIZE] = {
     "Java-Class",
     "Word-DocX",
     "ZIP-Archive",
+    "AR-Archive",
 };
 
 #define ARCHITECTURE_NAMES_SIZE (100)

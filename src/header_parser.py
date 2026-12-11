@@ -12,13 +12,13 @@ class CodeRegionData(ctypes.Structure):
                 ("name", ctypes.c_char_p),
                 ]
 
-
+# code_regions_capacity not needed by python
 class HeaderData(ctypes.Structure):
     _fields_ = [("headertype", ctypes.c_uint8),
                 ("h_bitness", ctypes.c_uint8),
                 ("bitness", ctypes.c_uint8),
                 ("endian", ctypes.c_uint8),
-                ("CPU_arch", ctypes.c_uint8),
+                ("CPU_arch", ctypes.c_uint16),
                 ("Machine", ctypes.c_char_p),
                 ("regions", ctypes.POINTER(CodeRegionData)),
                 ("regions_size", ctypes.c_uint64)
