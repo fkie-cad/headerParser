@@ -19,27 +19,25 @@
 static void Elf_printFileHeader(Elf64FileHeader* fh, size_t start_file_offset);
 static char* Elf_getEiOsAbiString(OSABIIdentification type);
 static char* Elf_getETypeString(ElfFileType type);
-//static char* Elf_getEMachineString(ElfInstructionSetArchitecture type);
-static void Elf_printProgramHeaderTableEntry(Elf64ProgramHeader* ph, uint16_t idx, uint16_t e_phnum, size_t offset, uint8_t bitness);
+static void Elf_printProgramHeaderTableEntry(Elf64ProgramHeader* ph, uint16_t idx, uint16_t e_phnum, size_t offset, uint8_t ei_class);
 static char* Elf_getPHTypeString(uint32_t type);
-static void Elf_printSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, uint16_t e_shnum, char* name, size_t offset, uint8_t bitness);
+static void Elf_printSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, uint16_t e_shnum, char* name, size_t offset, uint8_t ei_class);
 static char* Elf_getSHTypeString(uint32_t type);
-
-void Elf_printSymTabEntry(
+static void Elf_printSymTabEntry(
     Elf64_Sym* sym,
     char* name,
     uint32_t name_max_size,
     size_t i,
     size_t nr_syms,
-    uint8_t bitness,
+    uint8_t ei_class,
     size_t offset,
     uint8_t ex
 );
-char* Elf_getSymbolBind(unsigned char st_info);
-char* Elf_getSymbolType(unsigned char st_info);
-char* Elf_getSymbolVisibility(unsigned char st_other);
+static char* Elf_getSymbolBind(unsigned char st_info);
+static char* Elf_getSymbolType(unsigned char st_info);
+static char* Elf_getSymbolVisibility(unsigned char st_other);
 
-
+static
 void Elf_printFileHeader(Elf64FileHeader* fh, size_t start_file_offset)
 {
     const char* EiClassStrings[] = { "None", "32-Bit", "64-Bit" };
@@ -71,6 +69,7 @@ void Elf_printFileHeader(Elf64FileHeader* fh, size_t start_file_offset)
     printf("\n");
 }
 
+static
 char* Elf_getEiOsAbiString(OSABIIdentification type)
 {
     switch (type)
@@ -103,6 +102,7 @@ char* Elf_getEiOsAbiString(OSABIIdentification type)
     }
 }
 
+static
 char* Elf_getETypeString(ElfFileType type)
 {
     switch (type)
@@ -120,19 +120,20 @@ char* Elf_getETypeString(ElfFileType type)
     }
 }
 
-void Elf_printProgramHeaderTableEntry(Elf64ProgramHeader* ph, uint16_t idx, uint16_t e_phnum, size_t offset, uint8_t bitness)
+static
+void Elf_printProgramHeaderTableEntry(Elf64ProgramHeader* ph, uint16_t idx, uint16_t e_phnum, size_t offset, uint8_t ei_class)
 {
-    ElfProgramHeaderOffsets offsets = ( bitness == 32 ) ? Elf32ProgramHeaderOffsets : Elf64ProgramHeaderOffsets;
+    ElfProgramHeaderOffsets offsets = ( ei_class == ELFCLASS32 ) ? Elf32ProgramHeaderOffsets : Elf64ProgramHeaderOffsets;
 
     printf("%u / %u\n", (idx+1u), e_phnum);
     printf(" - p_type%s: %s (0x%x)\n", fillOffset(offsets.p_type, offset, 0), Elf_getPHTypeString(ph->p_type), ph->p_type);
-    if (bitness == 64 ) printf(" - p_flags%s: 0x%x (%u)\n", fillOffset(offsets.p_flags, offset, 0), ph->p_flags, ph->p_flags);
+    if ( ei_class == ELFCLASS64 ) printf(" - p_flags%s: 0x%x (%u)\n", fillOffset(offsets.p_flags, offset, 0), ph->p_flags, ph->p_flags);
     printf(" - p_offset%s: 0x%"PRIx64"\n", fillOffset(offsets.p_offset, offset, 0), ph->p_offset);
     printf(" - p_vaddr%s: 0x%"PRIx64"\n", fillOffset(offsets.p_vaddr, offset, 0), ph->p_vaddr);
     printf(" - p_paddr%s: 0x%"PRIx64"\n", fillOffset(offsets.p_paddr, offset, 0), ph->p_paddr);
     printf(" - p_filesz%s: 0x%"PRIx64" (%"PRIu64")\n", fillOffset(offsets.p_filesz, offset, 0), ph->p_filesz, ph->p_filesz);
     printf(" - p_memsz%s: 0x%"PRIx64" (%"PRIu64")\n", fillOffset(offsets.p_memsz, offset, 0), ph->p_memsz, ph->p_memsz);
-    if (bitness == 32 ) printf(" - p_flags%s: 0x%"PRIx32" (%"PRIu32")\n", fillOffset(offsets.p_flags, offset, 0), ph->p_flags, ph->p_flags);
+    if ( ei_class == ELFCLASS32 ) printf(" - p_flags%s: 0x%"PRIx32" (%"PRIu32")\n", fillOffset(offsets.p_flags, offset, 0), ph->p_flags, ph->p_flags);
     printf(" - p_align%s: 0x%"PRIx64" (%"PRIu64")\n", fillOffset(offsets.p_align, offset, 0), ph->p_align, ph->p_align);
 
     printf(" - flags:");
@@ -145,6 +146,7 @@ void Elf_printProgramHeaderTableEntry(Elf64ProgramHeader* ph, uint16_t idx, uint
     printf("\n");
 }
 
+static
 char* Elf_getPHTypeString(uint32_t type)
 {
     if ( type == ProgramHeaderTypes.PT_NULL ) return "Program header table entry unused";
@@ -162,10 +164,10 @@ char* Elf_getPHTypeString(uint32_t type)
     else return "unsupported";
 }
 
-void
-Elf_printSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, uint16_t e_shnum, char* name, size_t offset, uint8_t bitness)
+static 
+void Elf_printSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, uint16_t e_shnum, char* name, size_t offset, uint8_t ei_class)
 {
-    ElfSectionHeaderOffsets offsets = ( bitness == 32 ) ? Elf32SectionHeaderOffsets : Elf64SectionHeaderOffsets;
+    ElfSectionHeaderOffsets offsets = ( ei_class == ELFCLASS32 ) ? Elf32SectionHeaderOffsets : Elf64SectionHeaderOffsets;
 
     printf("%u / %u\n", (idx+1u), e_shnum);
     printf(" - sh_name%s: %s (%u)\n", fillOffset(offsets.sh_name, offset, 0), name, sh->sh_name);
@@ -195,6 +197,7 @@ Elf_printSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, uint16_t 
     printf("\n");
 }
 
+static
 char* Elf_getSHTypeString(uint32_t type)
 {
     if ( type == ElfSectionHeaderTypes.SHT_NULL ) return "Section header table entry unused";
@@ -236,18 +239,19 @@ char* Elf_getSHTypeString(uint32_t type)
     else return "unsupported";
 }
 
+static
 void Elf_printSymTabEntry(
     Elf64_Sym* sym,
     char* name,
     uint32_t name_max_size,
     size_t i,
     size_t nr_syms,
-    uint8_t bitness,
+    uint8_t ei_class,
     size_t offset,
     uint8_t ex
 )
 {
-    Elf_Sym_Offsets offsets = (bitness==32)?Elf32SymOffsets:Elf64SymOffsets;
+    Elf_Sym_Offsets offsets = (ei_class == ELFCLASS32) ? Elf32SymOffsets : Elf64SymOffsets;
 
     printf("%zu/%zu%s: %.*s\n", i, nr_syms, fillOffset(offsets.st_name, offset, 0), name_max_size, name);
     if ( ex )
@@ -264,6 +268,7 @@ void Elf_printSymTabEntry(
     }
 }
 
+static
 char* Elf_getSymbolBind(unsigned char st_info)
 {
     uint8_t b = ELF64_ST_BIND(st_info);
@@ -286,6 +291,7 @@ char* Elf_getSymbolBind(unsigned char st_info)
         return "None";
 }
 
+static
 char* Elf_getSymbolType(unsigned char st_info)
 {
     uint8_t b = ELF32_ST_TYPE(st_info);
@@ -316,6 +322,7 @@ char* Elf_getSymbolType(unsigned char st_info)
         return "None";
 }
 
+static
 char* Elf_getSymbolVisibility(unsigned char st_other)
 {
     uint8_t v = ELF64_ST_VISIBILITY(st_other);
@@ -332,7 +339,9 @@ char* Elf_getSymbolVisibility(unsigned char st_other)
         return "None";
 }
 
-/*char* ElfgetEMachineString(ElfInstructionSetArchitecture type)
+/*
+static
+char* ElfgetEMachineString(ElfInstructionSetArchitecture type)
 {
     switch (type)
     {

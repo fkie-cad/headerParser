@@ -1,5 +1,11 @@
 # Change log
 
+## v1.16.1 - 2026/12/11
+- ELF Parser bug fixes
+  - printer bitness / ei_class messing.
+  - accepting .o files and files with stripped section headers now.
+  - continuing on empty section header string table
+
 ## v1.16.0 - 2026/12/09
 - PE exception table parsing.
 - PE exception table unwind info parsing (`-excx`).

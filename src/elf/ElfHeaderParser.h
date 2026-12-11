@@ -44,7 +44,7 @@ static void Elf_readProgramHeaderTable(
     size_t start_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l
 );
@@ -61,7 +61,7 @@ static void Elf_readProgramHeaderTableEntries(
     size_t start_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l
 );
@@ -90,7 +90,7 @@ static void Elf_readSectionHeaderTable(
     size_t* abs_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l,
     uint8_t* block_s,
@@ -119,7 +119,7 @@ int Elf_readSectionByNameType(
     size_t file_size,
     uint8_t* block_l,
     FILE* fp,
-    uint8_t bitness
+    uint8_t ei_class
 );
 
 static
@@ -134,7 +134,7 @@ int Elf_getSectionTableEntryByNameType(
     size_t file_size,
     uint8_t* block_l,
     FILE* fp,
-    uint8_t bitness
+    uint8_t ei_class
 );
 
 static uint8_t Elf_sectionHeaderOffsetsAreValid(
@@ -148,7 +148,7 @@ static void Elf_readSectionHeaderTableEntry(
     ElfSectionHeaderOffsets* sh_offsets,
     const Elf64FileHeader* fh,
     Elf64SectionHeader* sh,
-    uint8_t bitness
+    uint8_t ei_class
 );
 
 static uint8_t Elf_checkSectionHeaderTableEntry(
@@ -209,7 +209,7 @@ void parseELFHeader(
 )
 {
     uint8_t* ptr;
-    uint8_t bitness;
+    uint8_t ei_class;
     int s;
     Elf64FileHeader file_header;
     memset(&file_header, 0, sizeof(file_header));
@@ -217,28 +217,30 @@ void parseELFHeader(
 
     hd->headertype = HEADER_TYPE_ELF;
 
-    bitness = *(&ptr[Elf64FileHeaderOffsets.EI_CLASS]);
-    if ( bitness != ELFCLASS32 && bitness != ELFCLASS64 )
+    ei_class = *(&ptr[Elf64FileHeaderOffsets.EI_CLASS]);
+    if ( ei_class != ELFCLASS32 && ei_class != ELFCLASS64 )
     {
-        header_error("ERROR: No valid EI_CLASS (bitness) found: 0x%x!\n", bitness);
+        header_error("ERROR: No valid EI_CLASS (bitness) found: 0x%x!\n", ei_class);
         return;
     }
 
     s = Elf_readFileHeader(&file_header, gp->data.block_main, gp->file.start_offset, gp->file.size);
+    // filling with what it got 
+    // even if an error occured
+    Elf_fillHeaderDataWithFileHeader(&file_header, hd);
     if ( s != 0 )
         return;
 
-    Elf_fillHeaderDataWithFileHeader(&file_header, hd);
 
 #if LIB_MODE == 0
     if ( elfp->info_level & INFO_LEVEL_ELF_FILE_H )
         Elf_printFileHeader(&file_header, gp->file.start_offset);
 
     if ( elfp->info_level & INFO_LEVEL_ELF_PROG_H )
-        Elf_readProgramHeaderTable(&file_header, &gp->file.abs_offset, gp->file.start_offset, gp->file.size, elfp->info_level, bitness, gp->file.handle, gp->data.block_main);
+        Elf_readProgramHeaderTable(&file_header, &gp->file.abs_offset, gp->file.start_offset, gp->file.size, elfp->info_level, ei_class, gp->file.handle, gp->data.block_main);
 #endif
 
-    Elf_readSectionHeaderTable(&file_header, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, elfp->info_level, bitness, gp->file.handle, gp->data.block_main, gp->data.block_sub, hd);
+    Elf_readSectionHeaderTable(&file_header, gp->file.start_offset, &gp->file.abs_offset, gp->file.size, elfp->info_level, ei_class, gp->file.handle, gp->data.block_main, gp->data.block_sub, hd);
 }
 
 int Elf_readFileHeader(Elf64FileHeader* file_header, uint8_t* block_l, size_t start_file_offset, size_t file_size)
@@ -295,12 +297,12 @@ int Elf_readFileHeader(Elf64FileHeader* file_header, uint8_t* block_l, size_t st
 
     if ( file_header->EI_CLASS == ELFCLASS32 )
     {
-        if ( file_header->e_phentsize < ELF_SIZE_OF_PROGRAM_HEADER_32 )
+        if ( file_header->e_phnum && file_header->e_phentsize < ELF_SIZE_OF_PROGRAM_HEADER_32 )
         {
             header_error("ERROR: e_phentsize (0x%x) is too small (0x%x)!\n", file_header->e_phentsize, ELF_SIZE_OF_PROGRAM_HEADER_32)
             s = -1;
         }
-        if ( file_header->e_shentsize < ELF_SIZE_OF_SECTION_HEADER_32 )
+        if ( file_header->e_shnum && file_header->e_shentsize < ELF_SIZE_OF_SECTION_HEADER_32 )
         {
             header_error("ERROR: e_shentsize (0x%x) is too small (0x%x)!\n", file_header->e_shentsize, ELF_SIZE_OF_SECTION_HEADER_32)
             s = -1;
@@ -308,15 +310,15 @@ int Elf_readFileHeader(Elf64FileHeader* file_header, uint8_t* block_l, size_t st
     }
     else if ( file_header->EI_CLASS == ELFCLASS64 )
     {
-        if ( file_header->e_phentsize < ELF_SIZE_OF_PROGRAM_HEADER_64 )
+        if ( file_header->e_phnum && file_header->e_phentsize < ELF_SIZE_OF_PROGRAM_HEADER_64 )
         {
             header_error("ERROR: e_phentsize (0x%x) is too small (0x%x)!\n", file_header->e_phentsize, ELF_SIZE_OF_PROGRAM_HEADER_64)
             s = -1;
         }
 
-        if ( file_header->e_shentsize < ELF_SIZE_OF_SECTION_HEADER_64 )
+        if ( file_header->e_shnum && file_header->e_shentsize < ELF_SIZE_OF_SECTION_HEADER_64 )
         {
-            header_error("ERROR: e_phentsize (0x%x) is too small (0x%x)!\n", file_header->e_shentsize, ELF_SIZE_OF_SECTION_HEADER_64)
+            header_error("ERROR: e_shentsize (0x%x) is too small (0x%x)!\n", file_header->e_shentsize, ELF_SIZE_OF_SECTION_HEADER_64)
             s = -1;
         }
     }
@@ -378,7 +380,7 @@ void Elf_readProgramHeaderTable(
     size_t start_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l
 )
@@ -388,7 +390,7 @@ void Elf_readProgramHeaderTable(
     if ( !Elf_programHeaderOffsetsAreValid(file_header, start_file_offset, file_size))
         return;
 
-    Elf_readProgramHeaderTableEntries(file_header, abs_file_offset, start_file_offset, file_size, ilevel, bitness, fp, block_l);
+    Elf_readProgramHeaderTableEntries(file_header, abs_file_offset, start_file_offset, file_size, ilevel, ei_class, fp, block_l);
 }
 
 uint8_t Elf_programHeaderOffsetsAreValid(
@@ -413,7 +415,7 @@ uint8_t Elf_programHeaderOffsetsAreValid(
         header_info("INFO: The program header entry size is 0.\n");
 //        return 0;
     }
-    if ( start_file_offset + file_header->e_phoff > file_size )
+    if ( !checkFileSpace64(file_header->e_phoff, start_file_offset, 0, file_size) )
     {
         header_info("INFO: The program header offset (0x%llx) is greater than file_size (0x%zx).\n",
                 (ull)file_header->e_phoff, file_size);
@@ -443,7 +445,7 @@ void Elf_readProgramHeaderTableEntries(
     size_t start_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l
 )
@@ -481,7 +483,7 @@ void Elf_readProgramHeaderTableEntries(
 
 #if LIB_MODE == 0
         if ( ilevel & INFO_LEVEL_ELF_PROG_H )
-            Elf_printProgramHeaderTableEntry(&program_header, i, fh->e_phnum, *abs_file_offset+offset, bitness);
+            Elf_printProgramHeaderTableEntry(&program_header, i, fh->e_phnum, *abs_file_offset+offset, ei_class);
 #endif
 
         if ( !Elf_checkProgramHeaderTableEntry(&program_header, i, start_file_offset, file_size))
@@ -559,38 +561,26 @@ uint8_t Elf_checkProgramHeaderTableEntry(
     char errors[ERRORS_BUFFER_SIZE] = {0};
     uint16_t offset = 0;
 
-//	if ( ph->p_offset == 0 )
-//	{
-//		snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - p_offset is 0\n");
-//		offset += strlen(errors);
-//		valid = 0;
-//	}
-//	if ( ph->p_filesz == 0 )
-//	{
-//		snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - p_filesz is 0\n");
-//		offset += strlen(errors);
-//		valid = 0;
-//	}
-    if ( start_file_offset + ph->p_offset >= file_size )
+    if ( !checkFileSpace64(ph->p_offset, start_file_offset, 0, file_size) )
     {
-        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - p_offset (0x%llx) is >= file_size (0x%zx)\n",
+        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - p_offset (0x%llx) is > file_size (0x%zx)\n",
                  (ull)ph->p_offset, file_size);
-        offset += (uint16_t)strlen(errors);
+        offset = (uint16_t)strlen(errors);
         valid = 0;
     }
-    if ( start_file_offset + ph->p_offset + ph->p_filesz >= file_size )
+    else if ( !checkFileSpace64(ph->p_offset, start_file_offset, ph->p_filesz, file_size) )
     {
         snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset,
-                 " - p_offset (0x%llx) + p_filesz (0x%llx) = (0x%llx) is >= file_size (0x%zx)\n",
+                 " - p_offset (0x%llx) + p_filesz (0x%llx) = (0x%llx) is > file_size (0x%zx)\n",
                  (ull)ph->p_offset, (ull)ph->p_filesz, (ull)ph->p_offset + (ull)ph->p_filesz, file_size);
-        offset += (uint16_t)strlen(errors);
+        offset = (uint16_t)strlen(errors);
         valid = 0;
     }
     errors[ERRORS_BUFFER_SIZE-1] = 0;
 
     if ( !valid && strlen(errors) )
     {
-        header_info("INFO: Section %d has strange data\n", idx + 1);
+        header_info("INFO: Program header %d has strange data\n", idx + 1);
         header_info("%s\n", errors);
     }
 
@@ -608,7 +598,7 @@ void Elf_readSectionHeaderTable(
     size_t* abs_file_offset,
     size_t file_size,
     uint32_t ilevel,
-    uint8_t bitness,
+    uint8_t ei_class,
     FILE* fp,
     uint8_t* block_l,
     uint8_t* block_s,
@@ -625,13 +615,12 @@ void Elf_readSectionHeaderTable(
         return;
 
     // read section header string table
-    strtabs.shstrtab_size = Elf_readSectionById(&strtabs.shstrtab, fh->e_shstrndx, fh, start_file_offset, file_size, block_s, fp);
-    if ( !strtabs.shstrtab_size )
-    {
-        header_error("ERROR: Loading String Table failed.\n");
-        goto clean;
-    }
-    strtabs.shstrtab[strtabs.shstrtab_size-1] = 0;
+    if ( fh->e_shstrndx != 0 && fh->e_shstrndx < fh->e_shnum )
+        strtabs.shstrtab_size = Elf_readSectionById(&strtabs.shstrtab, fh->e_shstrndx, fh, start_file_offset, file_size, block_s, fp);
+    if ( !strtabs.shstrtab_size ) {
+        header_info("INFO: No section header string table, section names unavailable.\n"); }
+    else
+        strtabs.shstrtab[strtabs.shstrtab_size-1] = 0;
 
     // read string table, if needed
     if ( ilevel & ELF_LOAD_STRING_TABLE_FLAG )
@@ -641,7 +630,7 @@ void Elf_readSectionHeaderTable(
                 &strtabs,
                 &strtabs.strtab, &strtabs.strtab_size,
                 fh, start_file_offset, abs_file_offset, file_size, block_l, fp,
-                bitness
+                ei_class
         );
         if ( s != 0)
         {
@@ -658,7 +647,7 @@ void Elf_readSectionHeaderTable(
                 &strtabs,
                 &strtabs.dynstr, &strtabs.dynstr_size,
                 fh, start_file_offset, abs_file_offset, file_size, block_l, fp,
-                bitness
+                ei_class
         );
         if ( s != 0)
         {
@@ -677,24 +666,24 @@ void Elf_readSectionHeaderTable(
 
     if ( ilevel & (INFO_LEVEL_ELF_SYM_TAB|INFO_LEVEL_ELF_SYM_TAB_EX) )
     {
-        s = Elf_getSectionTableEntryByNameType(NULL, ElfSectionHeaderTypes.SHT_SYMTAB, &sht_entry, &strtabs, fh, start_file_offset, abs_file_offset, file_size, block_l, fp, bitness);
+        s = Elf_getSectionTableEntryByNameType(NULL, ElfSectionHeaderTypes.SHT_SYMTAB, &sht_entry, &strtabs, fh, start_file_offset, abs_file_offset, file_size, block_l, fp, ei_class);
         if ( s == 0 )
-            Elf_parseSymTab(strtabs.strtab, strtabs.strtab_size, start_file_offset, abs_file_offset, file_size, fp, &sht_entry, block_l, BLOCKSIZE_SMALL, bitness, fh->EI_DATA, (ilevel&INFO_LEVEL_ELF_SYM_TAB_EX));
+            Elf_parseSymTab(strtabs.strtab, strtabs.strtab_size, start_file_offset, abs_file_offset, file_size, fp, &sht_entry, block_l, BLOCKSIZE_SMALL, ei_class, fh->EI_DATA, (ilevel&INFO_LEVEL_ELF_SYM_TAB_EX));
         else
             printf("No symbol table found.\n");
     }
 
     if ( ilevel & (INFO_LEVEL_ELF_DYN_SYM_TAB|INFO_LEVEL_ELF_DYN_SYM_TAB_EX) )
     {
-        s = Elf_getSectionTableEntryByNameType(NULL, ElfSectionHeaderTypes.SHT_DYNSYM, &sht_entry, &strtabs, fh, start_file_offset, abs_file_offset, file_size, block_l, fp, bitness);
+        s = Elf_getSectionTableEntryByNameType(NULL, ElfSectionHeaderTypes.SHT_DYNSYM, &sht_entry, &strtabs, fh, start_file_offset, abs_file_offset, file_size, block_l, fp, ei_class);
         if ( s == 0 )
-            Elf_parseSymTab(strtabs.dynstr, strtabs.dynstr_size, start_file_offset, abs_file_offset, file_size, fp, &sht_entry, block_l, BLOCKSIZE_SMALL, bitness, fh->EI_DATA, (ilevel&INFO_LEVEL_ELF_DYN_SYM_TAB_EX));
+            Elf_parseSymTab(strtabs.dynstr, strtabs.dynstr_size, start_file_offset, abs_file_offset, file_size, fp, &sht_entry, block_l, BLOCKSIZE_SMALL, ei_class, fh->EI_DATA, (ilevel&INFO_LEVEL_ELF_DYN_SYM_TAB_EX));
         else
             printf("No dynamic symbol table found.\n");
     }
 #endif 
 
-clean:
+// clean:
     cleanStrTabs(&strtabs);
 
     memset(&strtabs, 0, sizeof(strtabs));
@@ -712,7 +701,7 @@ int Elf_readSectionByNameType(
     size_t file_size,
     uint8_t* block_l,
     FILE* fp,
-    uint8_t bitness
+    uint8_t ei_class
 )
 {
     int s;
@@ -724,7 +713,7 @@ int Elf_readSectionByNameType(
             &sht_entry,
             strtabs, fh,
             start_file_offset, abs_file_offset, file_size, block_l, fp,
-            bitness
+            ei_class
         );
     if ( s != 0 )
         return s;
@@ -757,7 +746,7 @@ int Elf_getSectionTableEntryByNameType(
     size_t file_size,
     uint8_t* block_l,
     FILE* fp,
-    uint8_t bitness
+    uint8_t ei_class
 )
 {
     int s = -1;
@@ -803,10 +792,10 @@ int Elf_getSectionTableEntryByNameType(
 
         ptr = &block_l[offset];
 
-        Elf_readSectionHeaderTableEntry(ptr, &sh_offsets, fh, sht_entry, bitness);
+        Elf_readSectionHeaderTableEntry(ptr, &sh_offsets, fh, sht_entry, ei_class);
 
-        s_name = ( sht_entry->sh_name < strtabs->shstrtab_size-1 ) ? (char*) &strtabs->shstrtab[sht_entry->sh_name] : "";
-
+        s_name = ( strtabs->shstrtab_size && sht_entry->sh_name < strtabs->shstrtab_size-1 ) ? (char*) &strtabs->shstrtab[sht_entry->sh_name] : "";
+        
         if ( sec_name != NULL && strcmp(s_name, sec_name) == 0 )
             found += 1;
         if ( sec_type != (uint32_t)-1 && sec_type == sht_entry->sh_type )
@@ -918,13 +907,13 @@ void Elf_readSectionHeaderEntries(
 
         ptr = &block_l[offset];
 
-        Elf_readSectionHeaderTableEntry(ptr, &sh_offsets, fh, &sht_entry, hd->h_bitness);
-
-        s_name = ( sht_entry.sh_name < strtabs->shstrtab_size-1 ) ? (char*) &strtabs->shstrtab[sht_entry.sh_name] : "";
+        Elf_readSectionHeaderTableEntry(ptr, &sh_offsets, fh, &sht_entry, fh->EI_CLASS);
+        
+        s_name = ( strtabs->shstrtab_size && sht_entry.sh_name < strtabs->shstrtab_size-1 ) ? (char*) &strtabs->shstrtab[sht_entry.sh_name] : "";
         
 #if LIB_MODE == 0
         if ( ilevel & INFO_LEVEL_ELF_SEC_H )
-            Elf_printSectionHeaderTableEntry(&sht_entry, i, fh->e_shnum, s_name, *abs_file_offset+offset, hd->h_bitness);
+            Elf_printSectionHeaderTableEntry(&sht_entry, i, fh->e_shnum, s_name, *abs_file_offset+offset, fh->EI_CLASS);
 #endif
 
         if ( !Elf_checkSectionHeaderTableEntry(&sht_entry, i, s_name, start_file_offset, file_size) )
@@ -1033,9 +1022,9 @@ ElfSectionHeaderOffsets Elf_getSectionHeaderOffsets(const Elf64FileHeader* file_
  * @param fh Elf64FileHeader*
  * @param sh Elf64SectionHeader*
  */
-void Elf_readSectionHeaderTableEntry(const uint8_t* ptr, ElfSectionHeaderOffsets* sh_offsets, const Elf64FileHeader* fh, Elf64SectionHeader* sh, uint8_t bitness)
+void Elf_readSectionHeaderTableEntry(const uint8_t* ptr, ElfSectionHeaderOffsets* sh_offsets, const Elf64FileHeader* fh, Elf64SectionHeader* sh, uint8_t ei_class)
 {
-    uint16_t sh_entry_size = ( bitness == 64 ) ? ELF_SIZE_OF_SECTION_HEADER_64 : ELF_SIZE_OF_SECTION_HEADER_32;
+    uint16_t sh_entry_size = ( ei_class == ELFCLASS64 ) ? ELF_SIZE_OF_SECTION_HEADER_64 : ELF_SIZE_OF_SECTION_HEADER_32;
     if ( sh_entry_size > fh->e_shentsize )
     {
         header_error("ERROR: provided section header size (0x%x) too small (0x%x)!\n", fh->e_shentsize, sh_entry_size);
@@ -1105,21 +1094,20 @@ uint8_t Elf_checkSectionHeaderTableEntry(Elf64SectionHeader* sh, uint16_t idx, c
     if ( sh->sh_type == ElfSectionHeaderTypes.SHT_NULL )
         return valid;
 
-    if ( start_file_offset + sh->sh_offset > file_size )
+    if ( !checkFileSpace64(sh->sh_offset, start_file_offset, 0, file_size) )
     {
-        snprintf(&errors[offset], ERRORS_BUFFER_SIZE, " - sh_offset (0x%llx) is > file_size (0x%zx)\n",
+        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset, " - sh_offset (0x%llx) is > file_size (0x%zx)\n",
                  (ull)sh->sh_offset, file_size);
-        offset += (uint16_t)strlen(errors);
+        offset = (uint16_t)strlen(errors);
         valid = 0;
     }
-    if ( !(Elf_hasFlag(sh->sh_flags, ElfSectionHeaderFlags.SHF_ALLOC & ElfSectionHeaderFlags.SHF_WRITE)
-            && sh->sh_type == ElfSectionHeaderTypes.SHT_NOBITS )
-        && start_file_offset + sh->sh_offset + sh->sh_size > file_size )
+    if ( sh->sh_type != ElfSectionHeaderTypes.SHT_NOBITS
+        && !checkFileSpace64(sh->sh_offset, start_file_offset, sh->sh_size, file_size) )
     {
-        snprintf(&errors[offset], ERRORS_BUFFER_SIZE,
+        snprintf(&errors[offset], ERRORS_BUFFER_SIZE-offset,
                  " - sh_offset (0x%llx) + sh_size (0x%llx) = (0x%llx) is > file_size (0x%zx)\n",
                  (ull)sh->sh_offset, (ull)sh->sh_size, (ull)sh->sh_offset + (ull)sh->sh_size, file_size);
-        offset += (uint16_t)strlen(errors);
+        offset = (uint16_t)strlen(errors);
         valid = 0;
     }
 

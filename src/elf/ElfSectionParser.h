@@ -3,7 +3,7 @@
 
 
 
-void Elf_fillSymHeader(Elf64_Sym* sym, uint8_t* ptr, uint8_t bitness, uint8_t ei_data);
+void Elf_fillSymHeader(Elf64_Sym* sym, uint8_t* ptr, uint8_t ei_class, uint8_t ei_data);
 
 
 /**
@@ -19,7 +19,7 @@ int Elf_parseSymTab(
     Elf64SectionHeader* sh,
     uint8_t* buffer,
     size_t buffer_size,
-    uint8_t bitness,
+    uint8_t ei_class,
     uint8_t ei_data,
     uint8_t ex
 )
@@ -30,7 +30,7 @@ int Elf_parseSymTab(
 //    size_t s_end = 0;
     unsigned char* ptr = NULL;
     size_t offset = 0;
-    size_t h_size = sizeof(Elf64_Sym);
+    size_t h_size = ( ei_class == ELFCLASS32 ) ? 16 : sizeof(Elf64_Sym);
     size_t nr_syms = (size_t)(sh->sh_size / h_size);
     size_t sym_i = 1;
     Elf64_Sym sym;
@@ -55,7 +55,7 @@ int Elf_parseSymTab(
         return -1;
 
 
-    while ( h_offset < sh->sh_size )
+    while ( h_offset + h_size <= sh->sh_size )
     {
 //        debug_info(" - %u / %u\n", (i + 1), fh->e_shnum);
 
@@ -67,7 +67,7 @@ int Elf_parseSymTab(
             printf("%02x ", ptr[i]);
         printf("\n");
 #endif
-        Elf_fillSymHeader(&sym, ptr, bitness, ei_data);
+        Elf_fillSymHeader(&sym, ptr, ei_class, ei_data);
         debug_info("sym.st_name: 0x%x\n", sym.st_name);
         debug_info("strtab_size: 0x%x\n",strtab_size);
 
@@ -84,7 +84,7 @@ int Elf_parseSymTab(
         debug_info("name (0x%x): %.*s\n", name_max_size, name_max_size, name);
        
 
-        Elf_printSymTabEntry(&sym, name, name_max_size, sym_i, nr_syms, bitness, fo+offset, ex);
+        Elf_printSymTabEntry(&sym, name, name_max_size, sym_i, nr_syms, ei_class, fo+offset, ex);
 
         offset += h_size;
         if ( offset + h_size > buffer_size )
@@ -106,16 +106,16 @@ int Elf_parseSymTab(
     return s;
 }
 
-void Elf_fillSymHeader(Elf64_Sym* sym, uint8_t* ptr, uint8_t bitness, uint8_t ei_data)
+void Elf_fillSymHeader(Elf64_Sym* sym, uint8_t* ptr, uint8_t ei_class, uint8_t ei_data)
 {
-    Elf_Sym_Offsets offsets = (bitness==32)?Elf32SymOffsets:Elf64SymOffsets;
+    Elf_Sym_Offsets offsets = ( ei_class == ELFCLASS32 ) ? Elf32SymOffsets : Elf64SymOffsets;
 
     sym->st_name = GetIntXValueAtOffset(uint32_t, ptr, offsets.st_name);
     sym->st_info = GetIntXValueAtOffset(uint8_t, ptr, offsets.st_info);
     sym->st_other = GetIntXValueAtOffset(uint8_t, ptr, offsets.st_other);
     sym->st_shndx = GetIntXValueAtOffset(uint16_t, ptr, offsets.st_shndx);
 
-    if ( bitness == 32 )
+    if ( ei_class == ELFCLASS32 )
     {
         sym->st_value = GetIntXValueAtOffset(uint32_t, ptr, offsets.st_value);
         sym->st_size = GetIntXValueAtOffset(uint32_t, ptr, offsets.st_size);
@@ -130,8 +130,16 @@ void Elf_fillSymHeader(Elf64_Sym* sym, uint8_t* ptr, uint8_t bitness, uint8_t ei
     {
         sym->st_name = swapUint32(sym->st_name);
         sym->st_shndx = swapUint16(sym->st_shndx);
-        sym->st_value = swapUint64(sym->st_value);
-        sym->st_size = swapUint64(sym->st_size);
+        if ( ei_class == ELFCLASS32 )
+        {
+            sym->st_value = swapUint32((uint32_t)sym->st_value);
+            sym->st_size = swapUint32((uint32_t)sym->st_size);
+        }
+        else
+        {
+            sym->st_value = swapUint64(sym->st_value);
+            sym->st_size = swapUint64(sym->st_size);
+        }
     }
 }
 
