@@ -37,8 +37,8 @@ const char* FORCE_PE_STR = "pe";
 //#define DILLER
 
 #define BIN_NAME "headerParser"
-#define BIN_VS "1.16.0"
-#define BIN_DATE "09.12.2026"
+#define BIN_VS "1.17.0"
+#define BIN_DATE "14.12.2026"
 
 #define LIN_PARAM_IDENTIFIER ('-')
 #define WIN_PARAM_IDENTIFIER ('/')
