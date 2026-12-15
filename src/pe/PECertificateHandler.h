@@ -316,7 +316,7 @@ int PE_writeCertificateToFile(PeAttributeCertificateTable* table,
         return s;
     }
 
-    s = fseek(src, offset, SEEK_SET);
+    s = my_fseek(src, offset, SEEK_SET);
     if ( s != 0)
     {
         s = errno;

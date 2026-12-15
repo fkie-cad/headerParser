@@ -2,6 +2,7 @@
 #define HEADER_PARSER_PE_IMAGE_EXPORT_TABLE_H
 
 #include "../PEImageDirectoryParserDecls.h"
+#include "../../utils/common_fileio.h"
 
 
 void PE_parseImageExportTable(
@@ -149,7 +150,7 @@ void PE_parseImageExportTable(
         name_ordinal = 0;
         memset(name, 0, BLOCKSIZE_SMALL);
 
-        s = fseek(fp, names_offset, SEEK_SET);
+        s = my_fseek(fp, names_offset, SEEK_SET);
         if ( s != 0)
         {
             s = errno;
@@ -165,7 +166,7 @@ void PE_parseImageExportTable(
             debug_info("errno: 0x%x!\n", s);
             break;
         }
-        s = fseek(fp, names_ordinal_offset, SEEK_SET);
+        s = my_fseek(fp, names_ordinal_offset, SEEK_SET);
         if ( s != 0)
         {
             s = errno;
@@ -221,7 +222,7 @@ void PE_parseImageExportTable(
         // get function rva
         functions_offset = functions_array + name_ordinal*4;
         function_rva = 0;
-        s = fseek(fp, functions_offset, SEEK_SET);
+        s = my_fseek(fp, functions_offset, SEEK_SET);
         if ( s != 0)
         {
             s = errno;
@@ -302,7 +303,7 @@ void PE_parseImageExportTable(
             // get function rva
             functions_offset = functions_array + name_ordinal*4;
             function_rva = 0;
-            s = fseek(fp, functions_offset, SEEK_SET);
+            s = my_fseek(fp, functions_offset, SEEK_SET);
             if ( s != 0)
             {
                 s = errno;

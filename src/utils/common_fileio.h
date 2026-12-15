@@ -14,34 +14,57 @@
 
 
 
+// 64-bit offset, may be negative for SEEK_CUR/SEEK_END, returns 0 or -1 with errno set.
+static 
+int my_fseek(FILE* stream, int64_t offset, int whence)
+{
+#if defined(_WIN32)
+    return _fseeki64(stream, (__int64)offset, whence);
+#else
+    return fseeko(stream, (off_t)offset, whence);
+#endif
+}
+
+// 64-bit position, returns -1 with errno set on error.
+static 
+int64_t my_ftell(FILE* stream)
+{
+#if defined(_WIN32)
+    return (int64_t)_ftelli64(stream);
+#else
+    return (int64_t)ftello(stream);
+#endif
+}
+
 static 
 size_t getSizeFP(FILE* fi)
 {
-    size_t pos=0;
-    size_t file_size=0;
-    int s = 0;
+    int64_t pos = 0;
+    int64_t file_size = 0;
 
-//    int errsv;
-//    errno = 0;
     if ( !fi )
     {
         EPrint("Passed file pointer is NULL. (0x%x)\n", 1);
         return 0;
     }
 
-    pos = ftell(fi);
-
-    s = fseek(fi, 0, SEEK_END);
-    if ( s != 0)
-        return 0;
-    
-    file_size = ftell(fi);
-    
-    s = fseek(fi, pos, SEEK_SET);
-    if ( s != 0)
+    pos = my_ftell(fi);
+    if ( pos < 0 )
         return 0;
 
-    return file_size;
+    if ( my_fseek(fi, 0, SEEK_END) != 0 )
+        return 0;
+
+    file_size = my_ftell(fi);
+
+    // always try to restore position, even if ftell failed
+    if ( my_fseek(fi, pos, SEEK_SET) != 0 )
+        return 0;
+
+    if ( file_size < 0 || (uint64_t)file_size > (uint64_t)SIZE_MAX )
+        return 0;
+
+    return (size_t)file_size;
 }
 
 /**
@@ -59,7 +82,7 @@ size_t readFile(FILE* fi, size_t begin, size_t size, uint8_t* data)
     size_t n = 0;
     int s = 0;
 
-    s = fseek(fi, begin, SEEK_SET);
+    s = my_fseek(fi, begin, SEEK_SET);
     if ( s != 0)
         return 0;
 
@@ -104,7 +127,7 @@ size_t readFileA(FILE* fi, size_t begin, size_t size, size_t file_size, uint8_t*
 
     if ( begin )
     {
-        s = fseek(fi, begin, SEEK_SET);
+        s = my_fseek(fi, begin, SEEK_SET);
         if ( s != 0 )
         {
             free(*data);

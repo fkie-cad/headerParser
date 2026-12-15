@@ -43,8 +43,8 @@ Compiles and runs under
 
 
 ## VERSION
-1.17.0  
-Last changed: 14.12.2026  
+1.17.1  
+Last changed: 15.12.2026  
 
 ## REQUIREMENTS
 - Linux

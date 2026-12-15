@@ -1,5 +1,11 @@
 # Change log
 
+## v1.17.1 - 2026/12/15
+- winbuild.bat stops on invalid param, added basic param has value check
+- `fseek` wrapping to `my_fseek` with 64-bit offsets
+- `ftell` wrapping to `my_tell` with 64-bit offsets
+- bug fixes
+
 ## v1.17.0 - 2026/12/11
 - .ar parsing added.
 - fixed `header_parser.py` wrong `CPU_arch` type (`c_uint8` => `c_uint16`)

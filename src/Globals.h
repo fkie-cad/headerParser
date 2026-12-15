@@ -11,10 +11,6 @@
 
 #include "HeaderData.h"
 
-#if defined(Win64) || defined(_WIN64)
-#define fseek(f, o, t) _fseeki64(f, o, t)
-#define ftell(s) _ftelli64(s)
-#endif
 
 #ifndef PATH_MAX
     #define PATH_MAX (0x1000)

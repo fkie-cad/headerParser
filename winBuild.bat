@@ -50,80 +50,83 @@ GOTO :ParseParams
 
     IF /i "%~1"=="/exe" (
         SET /a exe=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/dll" (
         SET /a dll=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/lib" (
         SET /a lib=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/tdll" (
         SET /a tdll=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/tpdll" (
         SET /a tpdll=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/cln" (
         SET /a cln=1
-        goto reParseParams
+        goto skip1Param
     )
 
     IF /i "%~1"=="/b" (
+        if "%~2"=="" goto usage
         SET /a bitness="%~2"
-        SHIFT
-        goto reParseParams
+        goto skip2Params
     )
     IF /i "%~1"=="/d" (
         SET /a debug=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/r" (
         SET /a release=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/bt" (
+        if "%~2"=="" goto usage
         SET buildTools="%~2"
-        SHIFT
-        goto reParseParams
+        goto skip2Params
     )
     IF /i "%~1"=="/pts" (
+        if "%~2"=="" goto usage
         SET pts="%~2"
-        SHIFT
-        goto reParseParams
+        goto skip2Params
     )
     IF /i "%~1"=="/rtl" (
         SET /a rtl=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/pdb" (
         SET /a pdb=1
-        goto reParseParams
+        goto skip1Param
     )
     IF /i "%~1"=="/dp" (
+        if "%~2"=="" goto usage
         SET /a dp="%~2"
-        SHIFT
-        goto reParseParams
+        goto skip2Params
     )
     IF /i "%~1"=="/xi" (
         SET /a ico=0
-        goto reParseParams
+        goto skip1Param
     )
     
     IF /i "%~1"=="/v" (
         SET /a verbose=1
-        goto reParseParams
+        goto skip1Param
     ) ELSE (
         echo Unknown option : "%~1"
+        goto usage
     )
     
-    :reParseParams
+    :skip2Params
     SHIFT
-    if [%1]==[] goto main
+    :skip1Param
+    SHIFT
+    if "%~1"=="" goto main
 
 GOTO :ParseParams
 
